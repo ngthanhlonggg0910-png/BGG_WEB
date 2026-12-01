@@ -83,20 +83,24 @@ export class TEC_BarcodeMau_UpdateTrangThai_Mobile {
 }
 
 export class TEC_BarcodeMau_SelectThongTinKiemMau {
-  BarcodeMauId: number;
-  MasterId: number;
-  isSua: boolean;
-  BarcodeMau: string;
   MaHang: string;
+  Color: string;
   Mua: string;
+  MaKhachHang: string;
   Size: string;
-  Mau: string;
   LoaiMau: string;
-  NhaCungCap: string;
-  DPP: number;
-  NgayTao: Date;
+  SLMau: number;
+  NguoiKiemMau: string;
+  NgayKiemMau: Date;
+  NV1: string;
+  NV2: string;
+  NV3: string;
+  NV4: string;
+  NV5: string;
   TrangThai: string;
   TrangThaiAutonomy: string;
+  IdMaster: number;
+  LoaiKiem: string;
 }
 
 export class TEC_KiemMau_DanhSachLoi {
@@ -113,6 +117,97 @@ export class TEC_KiemMau_Master_KiemTraTonTai {
 
 export class TEC_KiemMau_Detail_Insert {
   NewId: number;
+}
+
+export class TEC_DanhSachPhieuKiemMau_Insert {
+  Id: number;
+  DaTonTai: boolean;
+  ThongBao: string;
+}
+
+export class TEC_DanhSachPhieuKiemMau_GetByBarcodeMau {
+  Id: number;
+  MaHang: string;
+  Mua: string;
+  LoaiMau: string;
+  MaTemSP: string;
+  TenNguoiTao: string;
+  ThoiGianTao: Date;
+  TKId: number;
+  GhiChu: string | null;
+}
+
+export class TEC_DanhSachPhieuKiemMau_GetCheckListByPKM {
+  IdChiTiet: number;
+  IdPKM: number;
+  IdContent: number;
+  DuyetMau: boolean;
+  QA: boolean;
+  Type: string;
+  TypeIndex: number;
+  Content: string;
+}
+
+export class TEC_DanhSachPhieuKiemMau_ChiTiet_UpdateQA_DuyetMau {
+  RowsAffected: number;
+}
+
+export class TEC_DanhSachPhieuKiemMau_UpdateGhiChu {
+  RowsAffected: number;
+}
+
+export class TEC_BangThongSo_KiemTraCoTheDoThongSo {
+  HopLe: boolean;
+  ThongBao: string;
+  BarcodeMau: string;
+  MaHang: string;
+  Mua: string;
+  Size: string;
+  Version: number;
+  Type: string | null;
+}
+
+export class TEC_BangThongSo_LayDanhSachVersion {
+  Version: number;
+  isBanHanh: boolean;
+}
+
+export class TEC_BangThongSo_LayDanhSachType {
+  Type: string;
+  TenType: string;
+}
+
+export class TEC_BangThongSo_For_QA_Or_Auto {
+  Id: number;
+  MaMayMau: string;
+  DetailsId: number;
+  BarcodeMau: string;
+  ViTriId: number;
+  MaViTri: string;
+  MoTaViTri: string;
+  MaMucDoQuanTrong: string;
+  MoTaMucDo: string;
+  DungSizeDuong: number;
+  DungSizeAm: number;
+  VersionBTS: number;
+  VersionViTriSize: number;
+  VersionVitriSizeDetails: number;
+  TkId: number;
+  NguoiTao: string;
+  ThoiGianTao: Date;
+  TkUpdateId: number | null;
+  NguoiUpdate: string | null;
+  ThoiGianUpdate: Date | null;
+  isLock: boolean;
+  ThoiGianImport: Date | null;
+  Size: string;
+  KetQuaDo: number | null;
+  '95_ThongSo': number | null;
+  '95_qa': number | null;
+}
+
+export class TEC_BangThongSo_Get_Lock_Or_Not {
+  isLockResult: boolean;
 }
 
 export class TEC_KiemMau_Detail_Select {
@@ -133,4 +228,9 @@ export class TEC_KiemMau_Detail_Select {
   CumLoiId: number;
   TenCumLoi: string;
   KetQuaCuoi: string | null;
+}
+
+export class ChecklistPermission {
+  canCheckQA: boolean;
+  canApproveSample: boolean;
 }

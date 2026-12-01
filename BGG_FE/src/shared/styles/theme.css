@@ -30,6 +30,8 @@
   --egmf-border-blue: #dbeafe;
   --egmf-success: #15803d;
   --egmf-success-soft: #dcfce7;
+  --egmf-danger: #dc2626;
+  --egmf-danger-soft: #fee2e2;
   --egmf-warning: #d97706;
   --egmf-warning-soft: #fef3c7;
   --egmf-warehouse: #0f9b75;
@@ -82,6 +84,8 @@
   --color-egmf-border-blue: var(--egmf-border-blue);
   --color-egmf-success: var(--egmf-success);
   --color-egmf-success-soft: var(--egmf-success-soft);
+  --color-egmf-danger: var(--egmf-danger);
+  --color-egmf-danger-soft: var(--egmf-danger-soft);
   --color-egmf-warning: var(--egmf-warning);
   --color-egmf-warning-soft: var(--egmf-warning-soft);
   --color-egmf-warehouse: var(--egmf-warehouse);

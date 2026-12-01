@@ -7,6 +7,8 @@ import {
   Logger,
 } from '@nestjs/common';
 
+import sql from 'mssql';
+
 import {
   capNhatTrangThai_TEC_BarcodeMau_RequestDTO,
   TEC_BarcodeMau_SelectThongTinKiemMau_RequestDTO,
@@ -19,6 +21,21 @@ import {
   TEC_KiemMau_Detail_Delete_RequestDTO,
   TEC_KiemMau_Detail_Update_RequestDTO,
   TEC_KiemMau_Master_KiemTraTonTai_RequestDTO,
+  TEC_KiemMau_UpdateDanhSachNguoiMayMau_ByApp_RequestDTO,
+  TEC_DanhSachPhieuKiemMau_Insert_RequestDTO,
+  TEC_DanhSachPhieuKiemMau_GetByBarcodeMau_RequestDTO,
+  TEC_DanhSachPhieuKiemMau_GetCheckListByPKM_RequestDTO,
+  TEC_DanhSachPhieuKiemMau_ChiTiet_UpdateQA_DuyetMau_RequestDTO,
+  TEC_DanhSachPhieuKiemMau_UpdateGhiChu_RequestDTO,
+  TEC_BangThongSo_KiemTraCoTheDoThongSo_RequestDTO,
+  TEC_BangThongSo_LayDanhSachVersion_RequestDTO,
+  TEC_BangThongSo_LayDanhSachType_RequestDTO,
+  TEC_BangThongSo_For_QA_Or_Auto_RequestDTO,
+  TEC_BangThongSo_Update_MayMau_Details_RequestDTO,
+  TEC_BangThongSo_ViTri_Size_Details_UpdateKetQuaDo_RequestDTO,
+  TEC_BangThongSo_Update_Lock_MayMau_RequestDTO,
+  TEC_BangThongSo_Get_Lock_Or_Not_RequestDTO,
+  CapNhatNhieuDongChecklist_RequestDTO,
 } from '../dtos/technical-department/technical-department-request.dto.js';
 
 import {
@@ -34,6 +51,22 @@ import {
   TEC_KiemMau_Detail_Delete_ResponseDTO,
   TEC_KiemMau_Detail_Update_ResponseDTO,
   TEC_KiemMau_Master_KiemTraTonTai_ResponseDTO,
+  TEC_KiemMau_LayDanhSachNVMM_ResponseDTO,
+  TEC_KiemMau_UpdateDanhSachNguoiMayMau_ByApp_ResponseDTO,
+  TEC_DanhSachPhieuKiemMau_Insert_ResponseDTO,
+  TEC_DanhSachPhieuKiemMau_GetByBarcodeMau_ResponseDTO,
+  TEC_DanhSachPhieuKiemMau_GetCheckListByPKM_ResponseDTO,
+  CapNhatNhieuDongChecklist_ResponseDTO,
+  TEC_DanhSachPhieuKiemMau_UpdateGhiChu_ResponseDTO,
+  TEC_BangThongSo_KiemTraCoTheDoThongSo_ResponseDTO,
+  TEC_BangThongSo_LayDanhSachVersion_ResponseDTO,
+  TEC_BangThongSo_LayDanhSachType_ResponseDTO,
+  TEC_BangThongSo_For_QA_Or_Auto_ResponseDTO,
+  TEC_BangThongSo_Update_MayMau_Details_ResponseDTO,
+  TEC_BangThongSo_ViTri_Size_Details_UpdateKetQuaDo_ResponseDTO,
+  TEC_BangThongSo_Update_Lock_MayMau_ResponseDTO,
+  TEC_BangThongSo_Get_Lock_Or_Not_ResponseDTO,
+  ChecklistPermission_ResponseDTO,
 } from '../dtos/technical-department/technical-department-response.dto.js';
 
 import type { ITechnicalDepartmentRepository } from '../../domain/repositories/technical-department.repository.interface.js';
@@ -42,6 +75,7 @@ import {
   deleteImageIfSafe,
   saveImage,
 } from '../../shared/utils/save-image.util.js';
+import { DatabaseService } from '../../infrastructure/database/database.service.js';
 
 @Injectable()
 export class TechnicalDepartmentService implements ITechnicalDepartmentService {
@@ -50,6 +84,7 @@ export class TechnicalDepartmentService implements ITechnicalDepartmentService {
   constructor(
     @Inject('ITechnicalDepartmentRepository')
     private readonly technicalDepartmentRepository: ITechnicalDepartmentRepository,
+    private readonly databaseService: DatabaseService,
   ) {}
 
   async layThongTinGiayDeNghiTheoBarcodeMau(
@@ -217,9 +252,13 @@ export class TechnicalDepartmentService implements ITechnicalDepartmentService {
       if (typeof dto.BarcodeMau !== 'string' || !dto.BarcodeMau.trim()) {
         throw new BadRequestException('BarcodeMau không hợp lệ');
       }
+      if (typeof dto.LoaiKiem !== 'string' || !dto.LoaiKiem.trim()) {
+        throw new BadRequestException('Loại kiểm không hợp lệ');
+      }
       const result =
         await this.technicalDepartmentRepository.TEC_BarcodeMau_SelectThongTinKiemMau(
           dto.BarcodeMau,
+          dto.LoaiKiem,
         );
       return {
         success: true,
@@ -588,6 +627,694 @@ export class TechnicalDepartmentService implements ITechnicalDepartmentService {
       );
     }
   }
+
+  async TEC_KiemMau_LayDanhSachNVMM(
+    BarcodeMau: string,
+  ): Promise<TEC_KiemMau_LayDanhSachNVMM_ResponseDTO> {
+    try {
+      if (typeof BarcodeMau !== 'string' || !BarcodeMau.trim())
+        throw new BadRequestException('BarcodeMau không hợp lệ');
+      const result =
+        await this.technicalDepartmentRepository.TEC_KiemMau_LayDanhSachNVMM(
+          BarcodeMau,
+        );
+      return {
+        success: true,
+        message: 'Lấy danh sách nhân viên may mẫu thành công',
+        data: result,
+      };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(
+        'Lấy danh sách nhân viên may mẫu thất bại',
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new InternalServerErrorException(
+        'Lỗi hệ thống khi lấy ds nhân viên người may mẫu',
+      );
+    }
+  }
+
+  async TEC_KiemMau_UpdateDanhSachNguoiMayMau_ByApp(
+    dto: TEC_KiemMau_UpdateDanhSachNguoiMayMau_ByApp_RequestDTO,
+  ): Promise<TEC_KiemMau_UpdateDanhSachNguoiMayMau_ByApp_ResponseDTO> {
+    try {
+      if (typeof dto.BarcodeMau !== 'string' || !dto.BarcodeMau.trim()) {
+        throw new BadRequestException('BarcodeMau không hợp lệ');
+      }
+      if (typeof dto.DanhSach !== 'string') {
+        throw new BadRequestException('DanhSach không hợp lệ');
+      }
+
+      await this.technicalDepartmentRepository.TEC_KiemMau_UpdateDanhSachNguoiMayMau_ByApp(
+        dto.BarcodeMau,
+        dto.DanhSach,
+      );
+
+      return {
+        success: true,
+        message: 'Cập nhật danh sách người may mẫu thành công',
+      };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(
+        'Cập nhật danh sách người may mẫu thất bại',
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new InternalServerErrorException(
+        'Lỗi hệ thống khi cập nhật danh sách người may mẫu',
+      );
+    }
+  }
+
+  async TEC_DanhSachPhieuKiemMau_Insert(
+    dto: TEC_DanhSachPhieuKiemMau_Insert_RequestDTO,
+  ): Promise<TEC_DanhSachPhieuKiemMau_Insert_ResponseDTO> {
+    try {
+      const requiredTextFields: Array<[string, unknown]> = [
+        ['MaHang', dto.MaHang],
+        ['Mua', dto.Mua],
+        ['LoaiMau', dto.LoaiMau],
+        ['MaTemSP', dto.MaTemSP],
+        ['TenNguoiTao', dto.TenNguoiTao],
+      ];
+
+      for (const [fieldName, value] of requiredTextFields) {
+        if (typeof value !== 'string' || !value.trim()) {
+          throw new BadRequestException(`${fieldName} không hợp lệ`);
+        }
+      }
+
+      const TKId = Number(dto.TKId);
+      if (!Number.isSafeInteger(TKId) || TKId <= 0) {
+        throw new BadRequestException('TKId không hợp lệ');
+      }
+
+      const result =
+        await this.technicalDepartmentRepository.TEC_DanhSachPhieuKiemMau_Insert(
+          dto.MaHang,
+          dto.Mua,
+          dto.LoaiMau,
+          dto.MaTemSP,
+          dto.TenNguoiTao,
+          TKId,
+        );
+
+      if (!Number.isSafeInteger(Number(result?.Id)) || Number(result.Id) <= 0) {
+        throw new InternalServerErrorException(
+          'Tạo phiếu kiểm mẫu không thành công',
+        );
+      }
+
+      return {
+        success: true,
+        message: 'Tạo phiếu kiểm mẫu thành công',
+        data: result,
+      };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(
+        'Tạo phiếu kiểm mẫu thất bại',
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new InternalServerErrorException(
+        'Lỗi hệ thống khi tạo phiếu kiểm mẫu',
+      );
+    }
+  }
+
+  async TEC_DanhSachPhieuKiemMau_GetByBarcodeMau(
+    dto: TEC_DanhSachPhieuKiemMau_GetByBarcodeMau_RequestDTO,
+  ): Promise<TEC_DanhSachPhieuKiemMau_GetByBarcodeMau_ResponseDTO> {
+    try {
+      if (typeof dto.BarcodeMau !== 'string' || !dto.BarcodeMau.trim()) {
+        throw new BadRequestException('BarcodeMau không hợp lệ');
+      }
+
+      const result =
+        await this.technicalDepartmentRepository.TEC_DanhSachPhieuKiemMau_GetByBarcodeMau(
+          dto.BarcodeMau,
+        );
+
+      return {
+        success: true,
+        message: 'Lấy phiếu kiểm mẫu thành công',
+        data: result,
+      };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(
+        'Lấy phiếu kiểm mẫu thất bại',
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new InternalServerErrorException(
+        'Lỗi hệ thống khi lấy phiếu kiểm mẫu',
+      );
+    }
+  }
+
+  async TEC_DanhSachPhieuKiemMau_GetCheckListByPKM(
+    dto: TEC_DanhSachPhieuKiemMau_GetCheckListByPKM_RequestDTO,
+  ): Promise<TEC_DanhSachPhieuKiemMau_GetCheckListByPKM_ResponseDTO> {
+    try {
+      const IdPKM = Number(dto.IdPKM);
+      if (!Number.isSafeInteger(IdPKM) || IdPKM <= 0) {
+        throw new BadRequestException('IdPKM không hợp lệ');
+      }
+
+      const result =
+        await this.technicalDepartmentRepository.TEC_DanhSachPhieuKiemMau_GetCheckListByPKM(
+          IdPKM,
+        );
+
+      return {
+        success: true,
+        message: 'Lấy checklist thành công',
+        data: result,
+      };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(
+        'Lấy checklist phiếu kiểm mẫu thất bại',
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new InternalServerErrorException(
+        'Lỗi hệ thống khi lấy checklist phiếu kiểm mẫu',
+      );
+    }
+  }
+
+  async capNhatQAVaDuyetMauNhieuDong(
+    dto: CapNhatNhieuDongChecklist_RequestDTO,
+  ): Promise<CapNhatNhieuDongChecklist_ResponseDTO> {
+    const pool = await this.databaseService.getPool();
+    const transaction = new sql.Transaction(pool);
+    let daBatDauTransaction = false;
+    if (
+      dto.items.some(
+        (item) => !Number.isSafeInteger(item.IdChiTiet) || item.IdChiTiet <= 0,
+      )
+    )
+      throw new BadRequestException('IdChiTiet không hợp lệ');
+    if (dto.items.some((item) => typeof item.QA !== 'boolean'))
+      throw new BadRequestException('Dữ liệu QA không hợp lệ');
+    if (dto.items.some((item) => typeof item.DuyetMau !== 'boolean'))
+      throw new BadRequestException('Dữ liệu Duyệt mẫu không hợp lệ');
+    try {
+      await transaction.begin();
+      daBatDauTransaction = true;
+      let soDongCapNhat = 0;
+      for (const item of dto.items) {
+        const result =
+          await this.technicalDepartmentRepository.TEC_DanhSachPhieuKiemMau_ChiTiet_UpdateQA_DuyetMau(
+            item.IdChiTiet,
+            item.QA,
+            item.DuyetMau,
+            transaction,
+          );
+        if (result.RowsAffected <= 0) {
+          return {
+            success: false,
+            message: `Cập nhật dòng checklist ${item.IdChiTiet} thất bại.`,
+            data: {
+              RowsAffected: soDongCapNhat,
+            },
+          };
+        }
+        soDongCapNhat += result.RowsAffected;
+      }
+      await transaction.commit();
+      daBatDauTransaction = false;
+      return {
+        success: true,
+        message: 'Cập nhật checklist thành công',
+        data: {
+          RowsAffected: soDongCapNhat,
+        },
+      };
+    } catch (error) {
+      if (daBatDauTransaction) {
+        await transaction.rollback();
+      }
+      return {
+        success: false,
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Cập nhật checklist thất bại',
+        data: {
+          RowsAffected: 0,
+        },
+      };
+    }
+  }
+
+  async TEC_DanhSachPhieuKiemMau_UpdateGhiChu(
+    dto: TEC_DanhSachPhieuKiemMau_UpdateGhiChu_RequestDTO,
+  ): Promise<TEC_DanhSachPhieuKiemMau_UpdateGhiChu_ResponseDTO> {
+    try {
+      if (typeof dto.MaTemSP !== 'string' || !dto.MaTemSP.trim()) {
+        throw new BadRequestException('MaTemSP không hợp lệ');
+      }
+
+      const GhiChu = dto.GhiChu ?? null;
+      if (typeof GhiChu !== 'string' && GhiChu !== null) {
+        throw new BadRequestException('GhiChu không hợp lệ');
+      }
+
+      const result =
+        await this.technicalDepartmentRepository.TEC_DanhSachPhieuKiemMau_UpdateGhiChu(
+          dto.MaTemSP,
+          GhiChu,
+        );
+
+      return {
+        success: true,
+        message: 'Cập nhật ghi chú thành công',
+        data: result,
+      };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(
+        'Cập nhật ghi chú thất bại',
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new InternalServerErrorException(
+        'Lỗi hệ thống khi cập nhật ghi chú',
+      );
+    }
+  }
+
+  async TEC_BangThongSo_KiemTraCoTheDoThongSo(
+    dto: TEC_BangThongSo_KiemTraCoTheDoThongSo_RequestDTO,
+  ): Promise<TEC_BangThongSo_KiemTraCoTheDoThongSo_ResponseDTO> {
+    try {
+      if (typeof dto.BarcodeMau !== 'string' || !dto.BarcodeMau.trim()) {
+        throw new BadRequestException('BarcodeMau không hợp lệ');
+      }
+
+      const result =
+        await this.technicalDepartmentRepository.TEC_BangThongSo_KiemTraCoTheDoThongSo(
+          dto.BarcodeMau,
+        );
+
+      return {
+        success: true,
+        message: 'Kiểm tra điều kiện đo thông số thành công',
+        data: result,
+      };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(
+        'Kiểm tra điều kiện đo thông số thất bại',
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new InternalServerErrorException(
+        'Lỗi hệ thống khi kiểm tra điều kiện đo thông số',
+      );
+    }
+  }
+
+  async TEC_BangThongSo_LayDanhSachVersion(
+    dto: TEC_BangThongSo_LayDanhSachVersion_RequestDTO,
+  ): Promise<TEC_BangThongSo_LayDanhSachVersion_ResponseDTO> {
+    try {
+      if (typeof dto.MaHang !== 'string' || !dto.MaHang.trim()) {
+        throw new BadRequestException('MaHang không hợp lệ');
+      }
+
+      if (typeof dto.Mua !== 'string' || !dto.Mua.trim()) {
+        throw new BadRequestException('Mua không hợp lệ');
+      }
+
+      const result =
+        await this.technicalDepartmentRepository.TEC_BangThongSo_LayDanhSachVersion(
+          dto.MaHang,
+          dto.Mua,
+        );
+
+      return {
+        success: true,
+        message: 'Lấy danh sách version thành công',
+        data: result,
+      };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(
+        'Lấy danh sách version thất bại',
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new InternalServerErrorException(
+        'Lỗi hệ thống khi lấy danh sách version',
+      );
+    }
+  }
+
+  async TEC_BangThongSo_LayDanhSachType(
+    dto: TEC_BangThongSo_LayDanhSachType_RequestDTO,
+  ): Promise<TEC_BangThongSo_LayDanhSachType_ResponseDTO> {
+    try {
+      if (typeof dto.MaHang !== 'string' || !dto.MaHang.trim()) {
+        throw new BadRequestException('MaHang không hợp lệ');
+      }
+
+      if (typeof dto.Mua !== 'string' || !dto.Mua.trim()) {
+        throw new BadRequestException('Mua không hợp lệ');
+      }
+
+      if (!Number.isSafeInteger(dto.Version)) {
+        throw new BadRequestException('Version không hợp lệ');
+      }
+
+      if (typeof dto.isBanHanh !== 'boolean') {
+        throw new BadRequestException('isBanHanh không hợp lệ');
+      }
+
+      const result =
+        await this.technicalDepartmentRepository.TEC_BangThongSo_LayDanhSachType(
+          dto.MaHang,
+          dto.Mua,
+          dto.Version,
+          dto.isBanHanh,
+        );
+
+      return {
+        success: true,
+        message: 'Lấy danh sách type thành công',
+        data: result,
+      };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(
+        'Lấy danh sách type thất bại',
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new InternalServerErrorException(
+        'Lỗi hệ thống khi lấy danh sách type',
+      );
+    }
+  }
+
+  async TEC_BangThongSo_For_QA_Or_Auto(
+    dto: TEC_BangThongSo_For_QA_Or_Auto_RequestDTO,
+  ): Promise<TEC_BangThongSo_For_QA_Or_Auto_ResponseDTO> {
+    try {
+      const result =
+        await this.technicalDepartmentRepository.TEC_BangThongSo_For_QA_Or_Auto(
+          dto.BarcodeMau,
+          dto.Loai,
+          dto.NguoiTao,
+          dto.Type,
+          dto.TkId,
+          dto.Version,
+          dto.LoaiAoQuan ?? null,
+        );
+
+      return {
+        success: true,
+        message: 'Lấy bảng thông số thành công',
+        data: result,
+      };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(
+        'Lấy bảng thông số thất bại',
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new InternalServerErrorException(
+        'Lỗi hệ thống khi lấy bảng thông số',
+      );
+    }
+  }
+
+  async TEC_BangThongSo_Update_MayMau_Details(
+    dto: TEC_BangThongSo_Update_MayMau_Details_RequestDTO,
+  ): Promise<TEC_BangThongSo_Update_MayMau_Details_ResponseDTO> {
+    try {
+      const GiaTri = parseOptionalDecimal(dto.GiaTri, 'GiaTri');
+      const TkUpdateId = parseOptionalBigInt(dto.TkUpdateId, 'TkUpdateId');
+      const ThoiGianUpdate = parseOptionalDate(
+        dto.ThoiGianUpdate,
+        'ThoiGianUpdate',
+      );
+      const ViTriId = parseOptionalBigInt(dto.ViTriId, 'ViTriId');
+
+      await this.technicalDepartmentRepository.TEC_BangThongSo_Update_MayMau_Details(
+        GiaTri,
+        TkUpdateId,
+        parseOptionalText(dto.NguoiUpdate, 'NguoiUpdate'),
+        ThoiGianUpdate,
+        parseOptionalText(dto.BarcodeMau, 'BarcodeMau'),
+        ViTriId,
+        parseOptionalText(dto.MaViTri, 'MaViTri'),
+        parseOptionalText(dto.Size, 'Size'),
+        parseOptionalText(dto.Loai, 'Loai'),
+        parseOptionalText(dto.MaMayMau, 'MaMayMau'),
+        parseOptionalText(dto.MacAddress, 'MacAddress'),
+      );
+
+      return {
+        success: true,
+        message: 'Cập nhật thông số máy mẫu thành công',
+      };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(
+        'Cập nhật thông số máy mẫu thất bại',
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new InternalServerErrorException(
+        'Lỗi hệ thống khi cập nhật thông số máy mẫu',
+      );
+    }
+  }
+
+  async TEC_BangThongSo_ViTri_Size_Details_UpdateKetQuaDo(
+    dto: TEC_BangThongSo_ViTri_Size_Details_UpdateKetQuaDo_RequestDTO,
+  ): Promise<TEC_BangThongSo_ViTri_Size_Details_UpdateKetQuaDo_ResponseDTO> {
+    try {
+      const BangThongSoMayMauId = Number(dto.BangThongSoMayMauId);
+      if (
+        !Number.isSafeInteger(BangThongSoMayMauId) ||
+        BangThongSoMayMauId <= 0
+      ) {
+        throw new BadRequestException('BangThongSoMayMauId không hợp lệ');
+      }
+      if (
+        typeof dto.Loai !== 'string' ||
+        !dto.Loai.trim() ||
+        dto.Loai.length > 255
+      ) {
+        throw new BadRequestException('Loai không hợp lệ');
+      }
+      if (
+        dto.KetQuaDo !== null &&
+        (typeof dto.KetQuaDo !== 'string' || dto.KetQuaDo.length > 255)
+      ) {
+        throw new BadRequestException('KetQuaDo không hợp lệ');
+      }
+
+      await this.technicalDepartmentRepository.TEC_BangThongSo_ViTri_Size_Details_UpdateKetQuaDo(
+        dto.KetQuaDo,
+        BangThongSoMayMauId,
+        dto.Loai,
+      );
+
+      return {
+        success: true,
+        message: 'Cập nhật kết quả đo thành công',
+      };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(
+        'Cập nhật kết quả đo thất bại',
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new InternalServerErrorException(
+        'Lỗi hệ thống khi cập nhật kết quả đo',
+      );
+    }
+  }
+
+  async TEC_BangThongSo_Update_Lock_MayMau(
+    dto: TEC_BangThongSo_Update_Lock_MayMau_RequestDTO,
+  ): Promise<TEC_BangThongSo_Update_Lock_MayMau_ResponseDTO> {
+    try {
+      const TkIdLock = Number(dto.TkIdLock);
+      if (!Number.isSafeInteger(TkIdLock) || TkIdLock <= 0) {
+        throw new BadRequestException('TkIdLock không hợp lệ');
+      }
+
+      const requiredTextFields: Array<[string, unknown]> = [
+        ['NguoiLock', dto.NguoiLock],
+        ['BarcodeMau', dto.BarcodeMau],
+        ['Size', dto.Size],
+        ['Loai', dto.Loai],
+        ['MaMayMau', dto.MaMayMau],
+      ];
+      for (const [fieldName, value] of requiredTextFields) {
+        if (
+          typeof value !== 'string' ||
+          !value.trim() ||
+          value.length > 255
+        ) {
+          throw new BadRequestException(`${fieldName} không hợp lệ`);
+        }
+      }
+
+      const IsLock = parseLockValue(dto.IsLock);
+      await this.technicalDepartmentRepository.TEC_BangThongSo_Update_Lock_MayMau(
+        IsLock,
+        TkIdLock,
+        dto.NguoiLock,
+        dto.BarcodeMau,
+        dto.Size,
+        dto.Loai,
+        dto.MaMayMau,
+      );
+
+      return {
+        success: true,
+        message: 'Cập nhật khóa thông số máy mẫu thành công',
+      };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(
+        'Cập nhật khóa thông số máy mẫu thất bại',
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new InternalServerErrorException(
+        'Lỗi hệ thống khi cập nhật khóa thông số máy mẫu',
+      );
+    }
+  }
+
+  async TEC_BangThongSo_Get_Lock_Or_Not(
+    dto: TEC_BangThongSo_Get_Lock_Or_Not_RequestDTO,
+  ): Promise<TEC_BangThongSo_Get_Lock_Or_Not_ResponseDTO> {
+    try {
+      const requiredTextFields: Array<[string, unknown]> = [
+        ['BarcodeMau', dto.BarcodeMau],
+        ['Size', dto.Size],
+        ['Loai', dto.Loai],
+        ['MaMayMau', dto.MaMayMau],
+      ];
+      for (const [fieldName, value] of requiredTextFields) {
+        if (
+          typeof value !== 'string' ||
+          !value.trim() ||
+          value.length > 255
+        ) {
+          throw new BadRequestException(`${fieldName} không hợp lệ`);
+        }
+      }
+      if (
+        dto.Type !== undefined &&
+        dto.Type !== null &&
+        (typeof dto.Type !== 'string' || dto.Type.length > 255)
+      ) {
+        throw new BadRequestException('Type không hợp lệ');
+      }
+
+      const result =
+        await this.technicalDepartmentRepository.TEC_BangThongSo_Get_Lock_Or_Not(
+          dto.BarcodeMau,
+          dto.Size,
+          dto.Loai,
+          dto.MaMayMau,
+          dto.Type ?? null,
+        );
+
+      return {
+        success: true,
+        message: 'Lấy trạng thái khóa thông số máy mẫu thành công',
+        data: result,
+      };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(
+        'Lấy trạng thái khóa thông số máy mẫu thất bại',
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new InternalServerErrorException(
+        'Lỗi hệ thống khi lấy trạng thái khóa thông số máy mẫu',
+      );
+    }
+  }
+
+  async layQuyenChecklist(
+    TKId: number,
+  ): Promise<ChecklistPermission_ResponseDTO> {
+    try {
+      if (!Number.isSafeInteger(TKId) || TKId <= 0)
+        throw new BadRequestException('TKId không hợp lệ');
+      const result =
+        await this.technicalDepartmentRepository.layQuyenChecklist(TKId);
+      return {
+        success: true,
+        message: 'Lấy quyền checklist thành công',
+        data: result,
+      };
+    } catch (error) {
+      if (error instanceof Error) throw error;
+      this.logger.error(
+        'Lấy quyền checklist thất bại',
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new InternalServerErrorException(
+        'Lỗi hệ thống khi lấy quyền checklist',
+      );
+    }
+  }
+}
+
+function parseOptionalDecimal(value: unknown, fieldName: string): number | null {
+  if (value === undefined || value === null || value === '') return null;
+
+  const parsed = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(parsed) || Math.abs(parsed) >= 10 ** 16) {
+    throw new BadRequestException(`${fieldName} không hợp lệ`);
+  }
+
+  return parsed;
+}
+
+function parseOptionalBigInt(value: unknown, fieldName: string): number | null {
+  if (value === undefined || value === null || value === '') return null;
+
+  const parsed = typeof value === 'number' ? value : Number(value);
+  if (!Number.isSafeInteger(parsed)) {
+    throw new BadRequestException(`${fieldName} không hợp lệ`);
+  }
+
+  return parsed;
+}
+
+function parseOptionalDate(value: unknown, fieldName: string): Date | null {
+  if (value === undefined || value === null || value === '') return null;
+
+  const parsed = value instanceof Date ? value : new Date(String(value));
+  if (Number.isNaN(parsed.getTime())) {
+    throw new BadRequestException(`${fieldName} không hợp lệ`);
+  }
+
+  return parsed;
+}
+
+function parseOptionalText(value: unknown, fieldName: string): string | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'string' || value.length > 255) {
+    throw new BadRequestException(`${fieldName} không hợp lệ`);
+  }
+
+  return value;
+}
+
+function parseLockValue(value: unknown): boolean {
+  if (value === true || value === 1) return true;
+  if (value === false || value === 0) return false;
+
+  throw new BadRequestException('IsLock không hợp lệ');
 }
 
 function parseFormBoolean(value: unknown): boolean {

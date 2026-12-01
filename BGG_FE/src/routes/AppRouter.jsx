@@ -40,7 +40,8 @@ import CuttingDetailPage from "../features/cutting-management/pages/CuttingDetai
 import FabricSplicingChainPage from "../features/cutting-management/pages/FabricSplicingChainPage";
 import FabricSplicingPage from "../features/cutting-management/pages/FabricSplicingPage";
 import SampleInspectionDefectPanel from "../features/technical-department/pages/SampleInspectionDefectPanel";
-
+import SampleChecklistPage from "../features/technical-department/pages/SampleChecklistPage";
+import SampleMeasurementPage from "../features/technical-department/pages/SampleMeasurementPage";
 function ScrollToTop() {
   const { pathname } = useLocation();
 
@@ -330,6 +331,24 @@ export default function AppRouter() {
           element={
             <PrivateRoute>
               <SampleInspectionPage />
+            </PrivateRoute>
+          }
+        />
+
+        <Route
+          path="/sample-checklist"
+          element={
+            <PrivateRoute>
+              <SampleChecklistPage />
+            </PrivateRoute>
+          }
+        />
+
+        <Route
+          path="/sample-measurement"
+          element={
+            <PrivateRoute>
+              <SampleMeasurementPage />
             </PrivateRoute>
           }
         />

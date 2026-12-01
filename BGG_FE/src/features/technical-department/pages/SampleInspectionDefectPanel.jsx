@@ -37,6 +37,7 @@ import DocumentPreviewModal from "../components/DocumentPreviewModal";
 import DefectCard from "../components/sample-inspection-defect/DefectCard";
 import DefectFormModal from "../components/sample-inspection-defect/DefectFormModal";
 import SampleInfoCard from "../components/sample-inspection-defect/SampleInfoCard";
+import SampleSewingStaffModal from "../components/sample-inspection-defect/SampleSewingStaffModal";
 
 const EMPTY_FORM = {
   ViTriLoi: "",
@@ -76,7 +77,8 @@ export default function SampleInspectionDefectPanel({
   const [defectImage, setDefectImage] = useState(null);
   const [existingImagePath, setExistingImagePath] = useState("");
   const [removeImage, setRemoveImage] = useState(false);
-
+  const [isSampleSewingStaffModalOpen, setIsSampleSewingStaffModalOpen] =
+    useState(false);
   // Dữ liệu từ API.
   const [defectOptions, setDefectOptions] = useState([]);
   const [defects, setDefects] = useState([]);
@@ -157,7 +159,7 @@ export default function SampleInspectionDefectPanel({
 
     setLoadingSampleInfo(true);
     try {
-      const response = await layThongTinKiemMau(barcodeMau);
+      const response = await layThongTinKiemMau(barcodeMau, inspectionType);
       if (!response.success) {
         showErrorToast(response.message || "Lấy thông tin kiểm mẫu thất bại");
         return;
@@ -274,7 +276,6 @@ export default function SampleInspectionDefectPanel({
     LoaiKiem: inspectionType,
     ...(includeRemoveImage ? { RemoveImage: removeImage } : {}),
   });
-
   // Tạo lỗi mới, sau đó chuyển trạng thái mẫu sang HÀNG LỖI.
   const createDefect = async () => {
     const masterResponse = await kiemTraTonTai(buildMasterPayload());
@@ -284,13 +285,11 @@ export default function SampleInspectionDefectPanel({
       );
       return false;
     }
-
     const masterId = Number(masterResponse.data?.NewId);
     if (!Number.isSafeInteger(masterId) || masterId <= 0) {
       showErrorToast("Không lấy được ID phiếu kiểm mẫu");
       return false;
     }
-
     const detailResponse = await themDongKiemMau(
       buildDetailPayload(masterId),
       defectImage,
@@ -393,7 +392,9 @@ export default function SampleInspectionDefectPanel({
       await onSaveDefect?.({
         ...form,
         imageFile: defectImage,
-        imagePreview: defectImage ? "Ảnh mới" : layAnhKiemMau(existingImagePath),
+        imagePreview: defectImage
+          ? "Ảnh mới"
+          : layAnhKiemMau(existingImagePath),
         idDetail: editingDefect?.IdDetail ?? editingDefect?.idDetail ?? 0,
         isEditing: defectFormMode === DEFECT_FORM_MODE.EDIT,
       });
@@ -506,7 +507,7 @@ export default function SampleInspectionDefectPanel({
               </div>
             </header>
 
-            <div className="grid grid-cols-1 gap-2.5 p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2.5 p-3 sm:p-4">
               <ActionButton
                 icon={Plus}
                 label="Thêm lỗi mới"
@@ -516,7 +517,7 @@ export default function SampleInspectionDefectPanel({
               <ActionButton
                 icon={Users}
                 label="Người may mẫu"
-                onClick={onUpdateWorkers}
+                onClick={() => setIsSampleSewingStaffModalOpen(true)}
               />
               {canSendToRepair && (
                 <ActionButton
@@ -615,6 +616,13 @@ export default function SampleInspectionDefectPanel({
         isLoadingFiles={loadingDocuments}
         selectedIndex={selectedDocumentIndex}
         onSelectedIndexChange={setSelectedDocumentIndex}
+      />
+
+      <SampleSewingStaffModal
+        BarcodeMau={barcodeMau}
+        isOpen={isSampleSewingStaffModalOpen}
+        onClose={() => setIsSampleSewingStaffModalOpen(false)}
+        onReload={loadSampleInfo}
       />
     </MainLayout>
   );
@@ -719,7 +727,7 @@ function ActionButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`group flex min-h-12 items-center gap-3 rounded-xl border px-3.5 text-left shadow-sm transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-egmf-primary/15 disabled:cursor-not-allowed disabled:opacity-55 ${toneClass}`}
+      className={`group flex min-h-14 min-w-0 items-center gap-3 rounded-xl border px-3.5 text-left shadow-sm transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-egmf-primary/15 disabled:cursor-not-allowed disabled:opacity-55 ${toneClass}`}
     >
       <Icon
         size={20}

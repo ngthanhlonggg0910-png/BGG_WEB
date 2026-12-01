@@ -1,4 +1,8 @@
-import { getJson, postJson, postFormData } from "../../../shared/api/httpClient";
+import {
+  getJson,
+  postJson,
+  postFormData,
+} from "../../../shared/api/httpClient";
 
 export async function layThongTinGiayDeNghiTheoBarcodeMau(BarcodeMau) {
   return postJson("/api/technical-department/TEC_GetGiayDeNghi_ByBarcodeMau", {
@@ -102,11 +106,12 @@ export async function xoaDongKiemMau(IdDetail) {
   });
 }
 
-export async function layThongTinKiemMau(BarcodeMau) {
+export async function layThongTinKiemMau(BarcodeMau, LoaiKiem) {
   return postJson(
     "/api/technical-department/TEC_BarcodeMau_SelectThongTinKiemMau",
     {
       BarcodeMau: BarcodeMau,
+      LoaiKiem: LoaiKiem,
     },
   );
 }
@@ -120,4 +125,124 @@ export function layAnhKiemMau(imagePath) {
   return fileName
     ? `/api/technical-department/sample-inspection-images/${encodeURIComponent(fileName)}`
     : "";
+}
+
+export function layDanhSachNguoiMayMau(BarcodeMau) {
+  return postJson("/api/technical-department/TEC_KiemMau_LayDanhSachNVMM", {
+    BarcodeMau: BarcodeMau,
+  });
+}
+
+export function updateDanhSachNvMayMau(BarcodeMau, DanhSach) {
+  return postJson(
+    "/api/technical-department/TEC_KiemMau_UpdateDanhSachNguoiMayMau_ByApp",
+    {
+      BarcodeMau: BarcodeMau,
+      DanhSach: DanhSach,
+    },
+  );
+}
+
+export async function themDongPhieuKiemMau(payload) {
+  return postJson(
+    "/api/technical-department/TEC_DanhSachPhieuKiemMau_Insert",
+    payload,
+  );
+}
+
+export async function layDanhSachCheckList(IdPKM) {
+  return postJson(
+    "/api/technical-department/TEC_DanhSachPhieuKiemMau_GetCheckListByPKM",
+    {
+      IdPKM: IdPKM,
+    },
+  );
+}
+
+export async function layPhieuKiemMauTheoBarcodeMau(BarcodeMau) {
+  return postJson(
+    "/api/technical-department/TEC_DanhSachPhieuKiemMau_GetByBarcodeMau",
+    {
+      BarcodeMau,
+    },
+  );
+}
+
+export async function layQuyenCheckList(TKId) {
+  return postJson("/api/technical-department/layQuyenChecklist", {
+    TKId: TKId,
+  });
+}
+
+export async function capNhatQAvaDuyetMauNhieuDong(payload) {
+  return postJson(
+    "/api/technical-department/TEC_DanhSachPhieuKiemMau_ChiTiet_UpdateQA_DuyetMau",
+    payload,
+  );
+}
+
+export async function capNhatghiChu(payload) {
+  return postJson(
+    "/api/technical-department/TEC_DanhSachPhieuKiemMau_UpdateGhiChu",
+    payload,
+  );
+}
+
+//Đo thông số
+export async function kiemTraDieuKienDoThongSo(BarcodeMau) {
+  return postJson(
+    "/api/technical-department/TEC_BangThongSo_KiemTraCoTheDoThongSo",
+    {
+      BarcodeMau: BarcodeMau,
+    },
+  );
+}
+
+export async function layDanhSachVersion(payload) {
+  return postJson(
+    "/api/technical-department/TEC_BangThongSo_LayDanhSachVersion",
+    payload,
+  );
+}
+
+export async function layDanhSachType(payload) {
+  return postJson(
+    "/api/technical-department/TEC_BangThongSo_LayDanhSachType",
+    payload,
+  );
+}
+
+export async function layHoacTaoBangThongSoQAAuto(payload) {
+  return postJson(
+    "/api/technical-department/TEC_BangThongSo_For_QA_Or_Auto_Web",
+    payload,
+  );
+}
+
+export async function capNhatGiaTriQa(payload) {
+  return postJson(
+    "/api/technical-department/TEC_BangThongSo_Update_MayMau_Details",
+    payload,
+  );
+}
+
+export async function capNhatKetQuaDo(payload) {
+  return postJson(
+    "/api/technical-department/TEC_BangThongSo_ViTri_Size_Details_UpdateKetQuaDo",
+    payload,
+  );
+}
+
+export async function banHanhPhieu(payload) {
+  return postJson(
+    "/api/technical-department/TEC_BangThongSo_Update_Lock_MayMau",
+    payload,
+  );
+}
+
+export async function checkIsLock(payload) {
+  return postJson(
+    "/api/technical-department/TEC_BangThongSo_Get_Lock_Or_Not",
+    payload,
+  );
 }

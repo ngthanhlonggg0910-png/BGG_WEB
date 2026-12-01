@@ -1,9 +1,8 @@
-import { Modal } from "antd";
+import { Modal, Radio } from "antd";
 import {
   ChevronDown,
   ChevronUp,
   ClipboardCheck,
-  FileText,
   PackageCheck,
   Search,
   TriangleAlert,
@@ -18,6 +17,10 @@ import {
   capNhatTrangThaiBarcodeMau,
   layThongTinGiayDeNghiTheoBarcodeMau,
   layTrangThaiTheoBarcodeMau,
+  themDongPhieuKiemMau,
+  kiemTraDieuKienDoThongSo,
+  layDanhSachVersion,
+  layDanhSachType,
 } from "../api/technical-department.api";
 import DocumentPreviewModal from "../components/DocumentPreviewModal";
 import SampleImageCard from "../components/SampleImageCard";
@@ -28,12 +31,17 @@ import MainLayout from "../../../layouts/MainLayout/MainLayout";
 import {
   showErrorToast,
   showSuccessToast,
+  showWarningToast,
 } from "../../../shared/components/ui/CustomToast";
 import { formatDateTime } from "../../../shared/utils/formatDateTime";
+import { getCurrentUser } from "../../../shared/auth/session";
 
 const actions = [
-  { label: "Kiểm mẫu", icon: ClipboardCheck },
-  { label: "Xem tài liệu kỹ thuật", icon: FileText },
+  { label: "KIỂM MẪU" },
+  { label: "XEM TÀI LIỆU KỸ THUẬT" },
+  { label: "CHECK LIST" },
+  { label: "ĐTS (QA MẪU)" },
+  { label: "ĐTS (AUTONOMY)" },
 ];
 
 const detailGridClass =
@@ -41,29 +49,25 @@ const detailGridClass =
 
 export default function SampleInspectionPage() {
   const navigate = useNavigate();
-
-  // Tra cứu và dữ liệu thông tin phiếu.
+  const user = getCurrentUser();
   const [barCodeMau, setBarCodeMau] = useState("");
   const [thongTinPhieu, setThongTinPhieu] = useState({});
   const [hasSearched, setHasSearched] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-
-  // Trạng thái hiển thị chi tiết phiếu.
-  const [expanded, setExpanded] = useState(false);
-
-  // Tài liệu kỹ thuật và modal xem tài liệu.
-  // const [isDocumentModalOpen, setIsDocumentModalOpen] = useState(false);
-  // const [selectedDocumentIndex, setSelectedDocumentIndex] = useState(0);
-  // const [dsFileName, setDsFileName] = useState([]);
-  // const [dsFile, setDsFile] = useState([]);
-  // const [loadingFile, setLoadingFile] = useState(false);
-
-  // Modal chọn loại kiểm và kết quả kiểm mẫu.
+  const [expanded, setExpanded] = useState(false); // Trạng thái hiển thị chi tiết phiếu.
   const [openPopup, setOpenPopup] = useState(false);
   const [openPopupConfirm, setOpenPopupConfirm] = useState(false);
   const [modeModal, setModeModal] = useState("Chọn loại");
   const [selectedType, setSelectedType] = useState("QA");
   const [kqKiem, setKqKiem] = useState("");
+  const [modeDoThongSo, setModeDoThongSo] = useState("");
+  const [responseCheck, setResponseCheck] = useState([]);
+  const [dsVersion, setDsVersion] = useState([]);
+  const [dsType, setDsType] = useState([]);
+  const [isOpenPopupVersion, setIsOpenPopupVersion] = useState(false);
+  const [isOpenPopupType, setIsOpenPopupType] = useState(false);
+  const [selectedVersion, setSelectedVersion] = useState("");
+  const [selectedTypeThongSo, setSelectedTypeThongSo] = useState("");
 
   // Tải thông tin phiếu và trạng thái QA/Autonomy theo BarcodeMau.
   const fetchTTGiayDeNghi = async () => {
@@ -108,16 +112,6 @@ export default function SampleInspectionPage() {
     }
   };
 
-  // Kiểm tra dữ liệu đầu vào trước khi bắt đầu tra cứu.
-  const handleSearch = () => {
-    if (!barCodeMau.trim()) {
-      showErrorToast("Vui lòng nhập hoặc quét Barcode màu");
-      return;
-    }
-    setHasSearched(true);
-    fetchTTGiayDeNghi();
-  };
-
   //Gọi hook
   const {
     selectedDocumentIndex,
@@ -128,13 +122,22 @@ export default function SampleInspectionPage() {
     handleViewDocuments,
     dsFile,
     loadingFile,
-    fetchDsFile,
   } = useTechnicalDocuments(barCodeMau);
+
+  // Kiểm tra dữ liệu đầu vào trước khi bắt đầu tra cứu.
+  const handleSearch = () => {
+    if (!barCodeMau.trim()) {
+      showErrorToast("Vui lòng nhập hoặc quét Barcode màu");
+      return;
+    }
+    setHasSearched(true);
+    fetchTTGiayDeNghi();
+  };
 
   // Điều phối các nút thao tác nhanh.
   const handleAction = async (action) => {
     switch (action) {
-      case "Xem tài liệu kỹ thuật": {
+      case "XEM TÀI LIỆU KỸ THUẬT": {
         try {
           handleViewDocuments();
         } catch (error) {
@@ -143,14 +146,143 @@ export default function SampleInspectionPage() {
         break;
       }
 
-      case "Kiểm mẫu": {
+      case "KIỂM MẪU": {
         try {
           setOpenPopup(true);
-        } catch (error) {}
+        } catch (error) {
+          console.error(error);
+        }
+        break;
       }
 
+      case "CHECK LIST": {
+        try {
+          const payload = {
+            MaHang: thongTinPhieu?.MaHang,
+            Mua: thongTinPhieu?.Mua,
+            LoaiMau: thongTinPhieu?.LoaiMau,
+            MaTemSP: thongTinPhieu?.BarcodeMau,
+            TenNguoiTao: `${user.data?.HoVaTenLot} ${user.data?.Ten}`,
+            TKId: Number(user.data?.TKId),
+          };
+          const response = await themDongPhieuKiemMau(payload);
+          if (!response.success) {
+            showErrorToast(response.message || "Không thể mở checklist");
+            return;
+          }
+          const idPKM = response.data?.Id;
+          if (!idPKM) {
+            showErrorToast("Không nhận được ID phiếu checklist");
+            return;
+          }
+          if (response.data?.DaTonTai)
+            console.log("Checklist đã tồn tại đang mở lại phiếu cũ");
+          else console.log("Đã tạo checklist mới");
+          navigate("/sample-checklist", {
+            state: {
+              idPKM: idPKM,
+              BarcodeMau: barCodeMau,
+              thongTinPhieu: thongTinPhieu,
+            },
+          });
+        } catch (error) {
+          console.error("[Checklist]", error);
+          showErrorToast(error.message || "Không thể mở checklist.");
+        }
+        break;
+      }
+
+      case "ĐTS (QA MẪU)": {
+        setModeDoThongSo("qa");
+        try {
+          const barcodeMau = barCodeMau.trim();
+          if (!barcodeMau) {
+            showErrorToast("Vui lòng nhập BarcodeMau!");
+            return;
+          }
+          const checkResult = await kiemTraDieuKienDoThongSo(barcodeMau);
+          if (!checkResult.success || !checkResult.data?.HopLe) {
+            showErrorToast(
+              checkResult.data?.ThongBao || "Không thể mở màn Đo thông số",
+            );
+            return;
+          }
+          setResponseCheck(checkResult);
+          const versionResult = await layDanhSachVersion({
+            MaHang: checkResult.data?.MaHang,
+            Mua: checkResult.data?.Mua,
+          });
+          const versions = versionResult.data ?? [];
+          if (versions.length === 0) {
+            showErrorToast("Không tìm thấy Version bảng thông số");
+            return;
+          }
+          console.log("cd: ", versions.length);
+          if (versions.length > 1) {
+            setDsVersion(versions);
+            setSelectedVersion("");
+            setIsOpenPopupVersion(true);
+            return;
+          }
+
+          // navigate("/sample-measurement", {
+          //   state: {
+          //     barcodeMau: response.data.BarcodeMau,
+          //     maHang: response.data.MaHang,
+          //     mua: response.data.Mua,
+          //     size: response.data.Size,
+          //     version: response.data.Version,
+          //     type: response.data.Type,
+          //     loai: "qa",
+          //   },
+          // });
+        } catch (error) {
+          console.error("Kiểm tra điều kiện đo thông số lỗi:", error);
+          showErrorToast(
+            error.message ||
+              "Có lỗi xảy ra khi kiểm tra điều kiện đo thông số.",
+          );
+        }
+        break;
+      }
+
+      case "ĐTS (AUTONOMY)": {
+        setModeDoThongSo("auto");
+        try {
+          const barcodeMau = barCodeMau.trim();
+          if (!barcodeMau) {
+            showErrorToast("Vui lòng nhập BarcodeMau!");
+            return;
+          }
+          const checkResult = await kiemTraDieuKienDoThongSo(barcodeMau);
+          if (!checkResult.success || !checkResult.data?.HopLe) {
+            showErrorToast(
+              checkResult.data?.ThongBao || "Không thể mở màn Đo thông số",
+            );
+            return;
+          }
+          setResponseCheck(checkResult);
+          const versionResult = await layDanhSachVersion({
+            MaHang: checkResult.data?.MaHang,
+            Mua: checkResult.data?.Mua,
+          });
+          const versions = versionResult.data ?? [];
+          if (versions.length === 0) {
+            showErrorToast("Không tìm thấy Version bảng thông số");
+            return;
+          }
+          console.log("cd: ", versions.length);
+          if (versions.length > 1) {
+            setDsVersion(versions);
+            setSelectedVersion("");
+            setIsOpenPopupVersion(true);
+            return;
+          }
+        } catch (error) {}
+        break;
+      }
       default:
-        "Chức năng chưa hỗ trợ";
+        showWarningToast("Chưa hỗ trợ chức năng này!");
         break;
     }
   };
@@ -245,6 +377,54 @@ export default function SampleInspectionPage() {
     }
   };
 
+  const handleConfirmVersion = async () => {
+    const versionDaChon = dsVersion.find(
+      (item) => Number(item.Version) === Number(selectedVersion),
+    );
+    if (!versionDaChon) {
+      showWarningToast("Vui lòng chọn Version");
+      return;
+    }
+    try {
+      const response = await layDanhSachType({
+        MaHang: responseCheck.data?.MaHang,
+        Mua: responseCheck.data?.Mua,
+        Version: versionDaChon.Version,
+        isBanHanh: versionDaChon.isBanHanh,
+      });
+      setDsType(response.data || []);
+      setIsOpenPopupVersion(false);
+      setIsOpenPopupType(true);
+    } catch (error) {
+      console.error(error);
+      showErrorToast(error.message || "Lấy danh sách type thất bại");
+    }
+  };
+
+  const handleConfirmType = async () => {
+    const versionDaChon = dsVersion.find(
+      (item) => Number(item.Version) === Number(selectedVersion),
+    );
+    const typeDaChon = dsType.find((item) => item.type === selectedTypeThongSo);
+    console.log("test: ", versionDaChon, typeDaChon);
+    if (!versionDaChon || !typeDaChon) {
+      showErrorToast("Vui lòng chọn Version và Dàn");
+      return;
+    }
+    setIsOpenPopupType(false);
+    navigate("/sample-measurement", {
+      state: {
+        barcodeMau: responseCheck.data.BarcodeMau,
+        MaHang: responseCheck.data.MaHang,
+        Mua: responseCheck.data.Mua,
+        Size: responseCheck.data.Size,
+        Version: versionDaChon.Version,
+        Type: typeDaChon.type === "kd" ? null : typeDaChon.type,
+        Loai: modeDoThongSo,
+      },
+    });
+  };
+
   return (
     <MainLayout screenTitle="Phòng kỹ thuật">
       <div className="flex min-h-full flex-1 flex-col bg-egmf-surface">
@@ -312,20 +492,15 @@ export default function SampleInspectionPage() {
                       {actions.length} thao tác
                     </span>
                   </header>
-                  <div className="grid grid-cols-1 gap-2.5 p-3 sm:grid-cols-2 sm:p-4">
-                    {actions.map(({ label, icon: Icon }) => (
+                  <div className="grid grid-cols-2 gap-3 p-3 sm:p-4">
+                    {actions.map(({ label }) => (
                       <button
                         key={label}
                         type="button"
                         onClick={() => handleAction(label)}
-                        className="group flex min-h-12 items-center gap-3 rounded-xl border border-egmf-primary-border-soft bg-egmf-primary-soft px-3.5 text-left text-egmf-primary shadow-sm transition hover:border-egmf-primary-border hover:bg-egmf-primary-tint hover:text-egmf-primary-strong active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-egmf-primary/15"
+                        className="flex min-h-16 min-w-0 items-center justify-center rounded-xl border border-egmf-primary-border bg-egmf-primary-soft px-3 py-4 text-center text-xs font-extrabold tracking-wide text-egmf-primary shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-egmf-primary-border hover:bg-egmf-primary-tint hover:text-egmf-primary-strong hover:shadow-md active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-egmf-primary/15 sm:px-5"
                       >
-                        <Icon
-                          size={20}
-                          strokeWidth={2.2}
-                          className="transition-transform group-hover:scale-110"
-                        />
-                        <span className="text-sm font-extrabold leading-4">
+                        <span className="max-w-full break-words leading-4">
                           {label}
                         </span>
                       </button>
@@ -1048,6 +1223,63 @@ export default function SampleInspectionPage() {
           Barcode: <span className="font-bold">{barCodeMau}</span> hay không?
         </p>
       </Modal>
+
+      {isOpenPopupVersion && (
+        <Modal
+          title="Chọn một version để tiếp tục."
+          open={isOpenPopupVersion}
+          onCancel={() => setIsOpenPopupVersion(false)}
+          okButtonProps={{ disabled: !selectedVersion }}
+          onOk={handleConfirmVersion}
+        >
+          <Radio.Group
+            value={selectedVersion}
+            onChange={(event) => setSelectedVersion(event.target.value)}
+            className="flex w-full flex-col gap-3"
+          >
+            {dsVersion.map((item) => (
+              <label
+                key={item.Version}
+                className="mb-2 flex cursor-pointer items-center rounded-lg border border-egmf-border px-3 py-2.5 transition hover:border-egmf-primary-border hover:bg-egmf-primary-soft"
+              >
+                <Radio value={item.Version} className="mr-0">
+                  <span className="font-semibold text-egmf-ink">
+                    {item.Version}
+                  </span>
+                </Radio>
+              </label>
+            ))}
+          </Radio.Group>
+        </Modal>
+      )}
+
+      {isOpenPopupType && (
+        <Modal
+          title="Chọn type phù hợp để tiếp tục"
+          open={isOpenPopupType}
+          onCancel={() => setIsOpenPopupType(false)}
+          onOk={handleConfirmType}
+        >
+          <Radio.Group
+            value={selectedTypeThongSo}
+            onChange={(event) => setSelectedTypeThongSo(event.target.value)}
+            className="flex max-h-[55vh] w-full flex-col gap-3 overflow-y-auto pr-1"
+          >
+            {dsType.map((item) => (
+              <label
+                key={item.type}
+                className="mb-2 flex min-h-12 cursor-pointer items-center rounded-lg border border-egmf-border px-3 py-2.5 transition hover:border-egmf-primary-border hover:bg-egmf-primary-soft active:bg-egmf-primary-soft"
+              >
+                <Radio value={item.type} className="mr-0">
+                  <span className="font-semibold text-egmf-ink">
+                    {item.TenType}
+                  </span>
+                </Radio>
+              </label>
+            ))}
+          </Radio.Group>
+        </Modal>
+      )}
     </MainLayout>
   );
 }
