@@ -9,7 +9,7 @@ import {
   Lib_RO_TimTheoKho_ViTri_RequestDTO,
   lib_Ro_DanhSachCayTheoKID_MaRo_TKId_RequestDTO,
   lib_Ro_DanhSachTheoKID_MaRo_ArtLotMau_Cay_TKId_RequestDTO,
-} from '../../application/dtos/warehouse-request.dto.js';
+} from '../../application/dtos/warehouse/warehouse-request.dto.js';
 
 import {
   lib_DanhSachDanhSachKho_TheoTKId_ResponseDTO,
@@ -21,7 +21,7 @@ import {
   Lib_RO_TimTheoKho_ViTri_ResponseDTO,
   lib_Ro_DanhSachCayTheoKID_MaRo_TKId_ResponseDTO,
   lib_Ro_DanhSachTheoKID_MaRo_ArtLotMau_Cay_TKId_ResponseDTO,
-} from '../../application/dtos/warehouse-response.js';
+} from '../../application/dtos/warehouse/warehouse-response.js';
 
 @Controller('warehouse')
 export class WarehouseController {

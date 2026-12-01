@@ -13,7 +13,8 @@ import {
   Cutting_HoachToanThuong_QuetNhanCay,
   Cutting_VaiNoi_DanhSachCayNoiBaoGomCayGoc,
   Cutting_VaiNoi_ThemCayTiep,
-} from '../../domain/entities/cutting.entity.js';
+} from '../../../domain/entities/cutting.entity.js';
+
 export class CUTTING_LAYDANHSACH_BANCAT_THEO_TKID_ResponseDTO {
   success: boolean;
   message: string;

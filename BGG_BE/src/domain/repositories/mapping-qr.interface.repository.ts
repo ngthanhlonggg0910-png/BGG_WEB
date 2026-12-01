@@ -11,10 +11,13 @@ import {
 import {
   splitScannedRoll_RequestDTO,
   wh_ChiTietPhieuGiamDinhCay_ThemMoi_MappingQRTrang_Mobile_RequestDTO,
-} from '../../application/dtos/mapping-qr-request.dto.js';
+} from '../../application/dtos/mapping-qr/mapping-qr-request.dto.js';
 
 export type SaveMappingBatchResult =
-  | { ok: true; rows: wh_ChiTietPhieuGiamDinhCay_ThemMoi_MappingQRTrang_Mobile[] }
+  | {
+      ok: true;
+      rows: wh_ChiTietPhieuGiamDinhCay_ThemMoi_MappingQRTrang_Mobile[];
+    }
   | {
       ok: false;
       failedIndex: number;
@@ -90,5 +93,8 @@ export interface IMapingQrRepository {
 
   splitScannedRoll(dto: splitScannedRoll_RequestDTO): Promise<ScannedRolls[]>;
 
-  deleteScannedRoll(CayId: number, CTPGDId: number): Promise<DeleteScannedRollResult>;
+  deleteScannedRoll(
+    CayId: number,
+    CTPGDId: number,
+  ): Promise<DeleteScannedRollResult>;
 }

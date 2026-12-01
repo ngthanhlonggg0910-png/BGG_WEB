@@ -7,8 +7,8 @@ import {
 import {
   TienDoSoanHangData,
   XacNhanXuatKhoData,
-} from '../../application/dtos/picking-order-response.dto.js';
-import { wh_XacNhanXuatKho_RequestDTO } from '../../application/dtos/picking-order-request.dto.js';
+} from '../../application/dtos/picking-order/picking-order-response.dto.js';
+import { wh_XacNhanXuatKho_RequestDTO } from '../../application/dtos/picking-order/picking-order-request.dto.js';
 
 export interface IPickingOrderRepository {
   getDanhSachPhieuSoanHangTheoNgayVaTinhTrang(
@@ -46,5 +46,7 @@ export interface IPickingOrderRepository {
   getTienDoSoanHang(phieuSoanHangId: number): Promise<TienDoSoanHangData>;
 
   // Xác nhận xuất kho (xuất đợt hoặc hoàn tất xuất kho)
-  xacNhanXuatKho(dto: wh_XacNhanXuatKho_RequestDTO): Promise<XacNhanXuatKhoData>;
+  xacNhanXuatKho(
+    dto: wh_XacNhanXuatKho_RequestDTO,
+  ): Promise<XacNhanXuatKhoData>;
 }

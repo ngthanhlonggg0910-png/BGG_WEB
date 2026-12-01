@@ -18,7 +18,7 @@ import {
   wh_ChiTietPhieuSoanHang_ThemMoi_KhongMaRo_NhieuDong_Android_RequestDTO,
   wh_KiemTraTienDoSoanHang_RequestDTO,
   wh_XacNhanXuatKho_RequestDTO,
-} from '../dtos/picking-order-request.dto.js';
+} from '../dtos/picking-order/picking-order-request.dto.js';
 import {
   wh_DanhSachChiTietPhieuSoanHang_TheoPhieuSoanHangId_ResponseDTO,
   wh_DanhSachPhieuSoanHang_TuNgayDenNgay_ResponseDTO,
@@ -27,7 +27,7 @@ import {
   wh_ChiTietPhieuSoanHang_ThemMoi_KhongMaRo_NhieuDong_Android_ResponseDTO,
   wh_KiemTraTienDoSoanHang_ResponseDTO,
   wh_XacNhanXuatKho_ResponseDTO,
-} from '../dtos/picking-order-response.dto.js';
+} from '../dtos/picking-order/picking-order-response.dto.js';
 import type { IPickingOrderRepository } from '../../domain/repositories/picking-order.repository.interface.js';
 
 @Injectable()

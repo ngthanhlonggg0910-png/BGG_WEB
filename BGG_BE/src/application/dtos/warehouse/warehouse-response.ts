@@ -6,11 +6,9 @@ import type {
   lib_Ro_DanhSachTheoKID_MaCay_TKId,
   BasketFabricRoll,
   BasketFabricRollDetail,
-} from '../../domain/entities/warehouse.entity.js';
-import type {
   BasketLocation,
   RIdAndMaRo,
-} from '../../domain/entities/warehouse.entity.js';
+} from '../../../domain/entities/warehouse.entity.js';
 
 export class lib_Ro_CapNhatViTri_New_ResponseDTO {
   success: boolean;

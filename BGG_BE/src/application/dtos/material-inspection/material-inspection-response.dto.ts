@@ -1,7 +1,7 @@
 import type {
   MaterialAccessoryDefect,
   MaterialInspectionAccessoryDefect,
-} from '../../domain/entities/material-inspection.entity.js';
+} from '../../../domain/entities/material-inspection.entity.js';
 
 export class wh_chitietphieugiamdinh_capnhat_tilekiem_ResponseDTO {
   success: boolean;

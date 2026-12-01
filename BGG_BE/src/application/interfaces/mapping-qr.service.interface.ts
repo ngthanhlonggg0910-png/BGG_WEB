@@ -4,7 +4,7 @@ import {
   deleteScannedRoll_RequestDTO,
   splitScannedRoll_RequestDTO,
   saveMappingBatch_RequestDTO,
-} from '../dtos/mapping-qr-request.dto.js';
+} from '../dtos/mapping-qr/mapping-qr-request.dto.js';
 
 import {
   WH_PhieuGiamDinh_GetDanhSachTrangThai_ResponseDTO,
@@ -18,7 +18,7 @@ import {
   deleteScannedRoll_ResponseDTO,
   getMaterialsByQrTrang_ResponseDTO,
   saveMappingBatch_ResponseDTO,
-} from '../dtos/mapping-qr-response.dto.js';
+} from '../dtos/mapping-qr/mapping-qr-response.dto.js';
 
 export interface IMappingQrService {
   getDanhSachTrangThaiPhieuGiamDinh(): Promise<WH_PhieuGiamDinh_GetDanhSachTrangThai_ResponseDTO>;

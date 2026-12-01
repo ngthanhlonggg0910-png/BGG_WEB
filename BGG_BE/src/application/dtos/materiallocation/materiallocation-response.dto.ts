@@ -1,4 +1,4 @@
-import { MaterialLocation } from '../../domain/entities/MaterialToBasket.js';
+import { MaterialLocation } from '../../../domain/entities/MaterialToBasket.js';
 
 export class MaterialLocationResponseDTO {
   success: boolean;

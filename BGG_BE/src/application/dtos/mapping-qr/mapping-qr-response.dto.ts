@@ -5,7 +5,7 @@ import {
   WH_ChiTietPhieuGiamDinh_PGDId,
   wh_ChiTietPhieuGiamDinhCay_ThemMoi_MappingQRTrang_Mobile,
   ScannedRolls,
-} from '../../domain/entities/mapping-qr.entity.js';
+} from '../../../domain/entities/mapping-qr.entity.js';
 
 export class WH_PhieuGiamDinh_GetDanhSachTrangThai_ResponseDTO {
   success: boolean;

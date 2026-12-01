@@ -14,7 +14,7 @@ import {
   layMaMau_RequestDTO,
   layArt_RequestDTO,
   layLot_RequestDTO,
-} from '../dtos/fabric-inspection-request.dto.js';
+} from '../dtos/fabric-inspection/fabric-inspection-request.dto.js';
 import {
   QM_PhieuKiemVai_TheoTKId_ResponseDTO,
   QM_PhieuKiemVai_CayVai_TheoPKVId_ResponseDTO,
@@ -37,7 +37,7 @@ import {
   layArt_ResponseDTO,
   layLot_ResponseDTO,
   layNCC_ResponseDTO,
-} from '../dtos/fabric-inspection-response.dto.js';
+} from '../dtos/fabric-inspection/fabric-inspection-response.dto.js';
 
 export interface IFabricInspectionService {
   loadPhieuTheoTKId(

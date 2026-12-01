@@ -20,14 +20,14 @@ import {
   deleteScannedRoll_ResponseDTO,
   getMaterialsByQrTrang_ResponseDTO,
   saveMappingBatch_ResponseDTO,
-} from '../dtos/mapping-qr-response.dto.js';
+} from '../dtos/mapping-qr/mapping-qr-response.dto.js';
 import {
   wh_ChiTietPhieuGiamDinhCay_ThemMoi_MappingQRTrang_Mobile_RequestDTO,
   wh_DanhSachPhieuGiamDinhTheoThoiGian_RequestDTO,
   deleteScannedRoll_RequestDTO,
   splitScannedRoll_RequestDTO,
   saveMappingBatch_RequestDTO,
-} from '../dtos/mapping-qr-request.dto.js';
+} from '../dtos/mapping-qr/mapping-qr-request.dto.js';
 import { DatabaseService } from '../../infrastructure/database/database.service.js';
 
 const MAX_TEMS_PER_BATCH = 200;
@@ -208,7 +208,9 @@ export class MappingQrService implements IMappingQrService {
         sl <= 0 ||
         !String(item?.QrTrangMapping ?? '').trim()
       ) {
-        throw new BadRequestException(`Dữ liệu tem thứ ${index + 1} không hợp lệ`);
+        throw new BadRequestException(
+          `Dữ liệu tem thứ ${index + 1} không hợp lệ`,
+        );
       }
     }
 
@@ -377,7 +379,12 @@ export class MappingQrService implements IMappingQrService {
   ): Promise<deleteScannedRoll_ResponseDTO> {
     const cayId = Number(dto?.CayId);
     const ctpgdId = Number(dto?.CTPGDId);
-    if (!Number.isSafeInteger(cayId) || !Number.isSafeInteger(ctpgdId) || cayId <= 0 || ctpgdId <= 0) {
+    if (
+      !Number.isSafeInteger(cayId) ||
+      !Number.isSafeInteger(ctpgdId) ||
+      cayId <= 0 ||
+      ctpgdId <= 0
+    ) {
       throw new BadRequestException('Thiếu CayId/CTPGDId của tem cần xóa');
     }
 
@@ -391,7 +398,11 @@ export class MappingQrService implements IMappingQrService {
 
       switch (result.status) {
         case 'deleted':
-          return { success: true, message: `Đã xóa tem${tenTem}`, rowsAffected: 1 };
+          return {
+            success: true,
+            message: `Đã xóa tem${tenTem}`,
+            rowsAffected: 1,
+          };
         case 'exported':
           return {
             success: false,

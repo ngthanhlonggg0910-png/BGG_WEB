@@ -10,7 +10,7 @@ import type {
   wh_KiemPhuLieu_CapNhatHuongXuLy_Mobile_RequestDTO,
   wh_PhieuGiamDinh_CapNhatTrangThai_RequestDTO,
   wh_UpdateOrInsertKiemPhuLieu_KhaiBaoLoiPL_Mobile_RequestDTO,
-} from '../dtos/material-inspection-request.dto.js';
+} from '../dtos/material-inspection/material-inspection-request.dto.js';
 import type {
   WH_ChiTietPhieuGiamDinh_KiemPhuLieu_Delete_ResponseDTO,
   WH_ChiTietPhieuGiamDinh_KiemPhuLieu_ResponseDTO,
@@ -18,8 +18,8 @@ import type {
   wh_KiemPhuLieu_CapNhatHuongXuLy_Mobile_ResponseDTO,
   wh_PhieuGiamDinh_CapNhatTrangThai_ResponseDTO,
   wh_UpdateOrInsertKiemPhuLieu_KhaiBaoLoiPL_Mobile_ResponseDTO,
-} from '../dtos/material-inspection-response.dto.js';
-import type { lib_DSLoi_PhuLieu_ResponseDTO } from '../dtos/material-inspection-response.dto.js';
+  lib_DSLoi_PhuLieu_ResponseDTO,
+} from '../dtos/material-inspection/material-inspection-response.dto.js';
 import type { IMaterialInspectionService } from '../interfaces/material-inspection.service.interface.js';
 import type { IMaterialInspectionRepository } from '../../domain/repositories/material-inspection.repository.interface.js';
 
@@ -161,7 +161,11 @@ export class MaterialInspectionService implements IMaterialInspectionService {
     // Confirming / un-confirming / cancelling must go through the checked flow
     // (permissions, document-quantity checks, phiếu nhập kho) in
     // /api/phieu-giam-dinh/xac-nhan and /huy-xac-nhan.
-    if (['DAXACNHAN', 'HUYXACNHAN', 'HUY'].includes(dto.TrangThai.trim().toUpperCase())) {
+    if (
+      ['DAXACNHAN', 'HUYXACNHAN', 'HUY'].includes(
+        dto.TrangThai.trim().toUpperCase(),
+      )
+    ) {
       return {
         success: false,
         message:

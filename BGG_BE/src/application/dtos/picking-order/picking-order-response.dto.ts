@@ -3,7 +3,7 @@ import {
   wh_DanhSachChiTietPhieuSoanHang_TheoPhieuSoanHangId,
   wh_LayDanhSachVatTuTheoMaRoVaPhieuSoanHang,
   wh_ChiTietPhieuSoanHang_ThemMoi_KhongMaRo_NhieuDong_Android,
-} from '../../domain/entities/picking-order.entity.js';
+} from '../../../domain/entities/picking-order.entity.js';
 
 export class wh_DanhSachPhieuSoanHang_TuNgayDenNgay_ResponseDTO {
   success: boolean;

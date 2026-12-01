@@ -3,7 +3,7 @@ import type {
   wh_KiemPhuLieu_CapNhatHuongXuLy_Mobile_RequestDTO,
   wh_PhieuGiamDinh_CapNhatTrangThai_RequestDTO,
   wh_UpdateOrInsertKiemPhuLieu_KhaiBaoLoiPL_Mobile_RequestDTO,
-} from '../dtos/material-inspection-request.dto.js';
+} from '../dtos/material-inspection/material-inspection-request.dto.js';
 import type {
   WH_ChiTietPhieuGiamDinh_KiemPhuLieu_Delete_ResponseDTO,
   WH_ChiTietPhieuGiamDinh_KiemPhuLieu_ResponseDTO,
@@ -11,8 +11,8 @@ import type {
   wh_KiemPhuLieu_CapNhatHuongXuLy_Mobile_ResponseDTO,
   wh_PhieuGiamDinh_CapNhatTrangThai_ResponseDTO,
   wh_UpdateOrInsertKiemPhuLieu_KhaiBaoLoiPL_Mobile_ResponseDTO,
-} from '../dtos/material-inspection-response.dto.js';
-import type { lib_DSLoi_PhuLieu_ResponseDTO } from '../dtos/material-inspection-response.dto.js';
+  lib_DSLoi_PhuLieu_ResponseDTO,
+} from '../dtos/material-inspection/material-inspection-response.dto.js';
 
 export interface IMaterialInspectionService {
   getAccessoryDefects(): Promise<lib_DSLoi_PhuLieu_ResponseDTO>;

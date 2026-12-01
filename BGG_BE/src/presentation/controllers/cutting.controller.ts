@@ -20,7 +20,8 @@ import {
   quetNhanCayGoc_ResponseDTO,
   Cutting_HoachToanThuong_QuetNhanCay_ResponseDTO,
   themCayNoi_ResponseDTO,
-} from '../../application/dtos/cutting-response.dto.js';
+} from '../../application/dtos/cutting/cutting-response.dto.js';
+
 import {
   Cutting_DanhSachPhieuHoachToan_TheoMaHang_Test_Android_RequestDTO,
   wh_DanhSachChiTietPhieuHoachToan_TheoPhieuHoachToanId_RequestDTO,
@@ -33,7 +34,7 @@ import {
   quetNhanCayGoc_RequestDTO,
   Cutting_HoachToanThuong_QuetNhanCay_RequestDTO,
   themCayNoi_RequestDTO,
-} from '../../application/dtos/cutting-request.dto.js';
+} from '../../application/dtos/cutting/cutting-request.dto.js';
 @Controller('cutting')
 export class CuttingController {
   constructor(

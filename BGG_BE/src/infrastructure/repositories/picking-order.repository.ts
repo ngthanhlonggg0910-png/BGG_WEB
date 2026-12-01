@@ -1,4 +1,8 @@
-﻿import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+﻿import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import {
   wh_ChiTietPhieuSoanHang_ThemMoi_KhongMaRo_NhieuDong_Android,
   wh_DanhSachChiTietPhieuSoanHang_TheoPhieuSoanHangId,
@@ -11,8 +15,8 @@ import {
   DotXuatItemDTO,
   TienDoSoanHangData,
   XacNhanXuatKhoData,
-} from '../../application/dtos/picking-order-response.dto.js';
-import { wh_XacNhanXuatKho_RequestDTO } from '../../application/dtos/picking-order-request.dto.js';
+} from '../../application/dtos/picking-order/picking-order-response.dto.js';
+import { wh_XacNhanXuatKho_RequestDTO } from '../../application/dtos/picking-order/picking-order-request.dto.js';
 import sql from 'mssql';
 
 @Injectable()
@@ -43,8 +47,7 @@ export class PickingOrderRepository implements IPickingOrderRepository {
         .request()
         .input('maKho', sql.NVarChar(50), (maKho || '').trim().toUpperCase())
         .input('ngaySoan', sql.DateTime, ngaySoan)
-        .input('tinhTrang', sql.NVarChar(50), tinhTrang)
-        .query(`
+        .input('tinhTrang', sql.NVarChar(50), tinhTrang).query(`
           SELECT 
             d.DonDatHangId AS DDHId,
             psh.MaSoPhieuSoan,
@@ -154,21 +157,24 @@ export class PickingOrderRepository implements IPickingOrderRepository {
   }
 
   // 1. Kiá»ƒm tra tiáº¿n Ä‘á»™ soáº¡n hÃ ng vÃ  lá»‹ch sá»­ Ä‘á»£t xuáº¥t
-  async getTienDoSoanHang(phieuSoanHangId: number): Promise<TienDoSoanHangData> {
+  async getTienDoSoanHang(
+    phieuSoanHangId: number,
+  ): Promise<TienDoSoanHangData> {
     const pool = await this.databaseService.getPool();
 
     // Láº¥y thÃ´ng tin header phiáº¿u
     const headerResult = await pool
       .request()
-      .input('id', sql.BigInt, phieuSoanHangId)
-      .query(`
+      .input('id', sql.BigInt, phieuSoanHangId).query(`
         SELECT PhieuSoanHangId, MaSoPhieuSoan, TinhTrang, LoaiLenh, LenhId
         FROM dbo.WH_PhieuSoanHang
         WHERE PhieuSoanHangId = @id
       `);
 
     if (!headerResult.recordset || headerResult.recordset.length === 0) {
-      throw new NotFoundException(`KhÃ´ng tÃ¬m tháº¥y phiáº¿u soáº¡n hÃ ng vá»›i ID: ${phieuSoanHangId}`);
+      throw new NotFoundException(
+        `KhÃ´ng tÃ¬m tháº¥y phiáº¿u soáº¡n hÃ ng vá»›i ID: ${phieuSoanHangId}`,
+      );
     }
 
     const header = headerResult.recordset[0];
@@ -176,8 +182,7 @@ export class PickingOrderRepository implements IPickingOrderRepository {
     // Láº¥y danh sÃ¡ch chi tiáº¿t vÃ  tá»•ng sá»‘ lÆ°á»£ng Ä‘Ã£ quÃ©t
     const detailResult = await pool
       .request()
-      .input('id', sql.BigInt, phieuSoanHangId)
-      .query(`
+      .input('id', sql.BigInt, phieuSoanHangId).query(`
         SELECT 
           s.ChiTietPhieuSoanHangId,
           ISNULL(s.SoLuongYeuCau, 0) AS SoLuongYeuCau,
@@ -205,7 +210,10 @@ export class PickingOrderRepository implements IPickingOrderRepository {
     for (const r of details) {
       const ycau = Number(r.SoLuongYeuCau) || 0;
       // Láº¥y sá»‘ lÆ°á»£ng tá»« cÃ¢y Ä‘Ã£ quÃ©t (náº¿u cÃ³) hoáº·c SoLuongThucSoan
-      const thuc = Math.max(Number(r.SoLuongDaQuetCay) || 0, Number(r.SoLuongThucSoan) || 0);
+      const thuc = Math.max(
+        Number(r.SoLuongDaQuetCay) || 0,
+        Number(r.SoLuongThucSoan) || 0,
+      );
       tongSoLuongYeuCau += ycau;
       tongSoLuongThucSoan += thuc;
       tongSoCayDaQuet += Number(r.SoCay) || 0;
@@ -217,15 +225,18 @@ export class PickingOrderRepository implements IPickingOrderRepository {
 
     let phanTramTienDo =
       tongSoLuongYeuCau > 0
-        ? Math.min(100, Math.round((tongSoLuongThucSoan / tongSoLuongYeuCau) * 1000) / 10)
+        ? Math.min(
+            100,
+            Math.round((tongSoLuongThucSoan / tongSoLuongYeuCau) * 1000) / 10,
+          )
         : 0;
-    const isDu100 = tongMatHang > 0 && matHangDaDu >= tongMatHang && phanTramTienDo >= 99.9;
+    const isDu100 =
+      tongMatHang > 0 && matHangDaDu >= tongMatHang && phanTramTienDo >= 99.9;
 
     // Láº¥y sá»‘ cÃ¢y vÃ  sá»‘ lÆ°á»£ng chÆ°a chá»‘t Ä‘á»£t xuáº¥t
     const rollDiffResult = await pool
       .request()
-      .input('id', sql.BigInt, phieuSoanHangId)
-      .query(`
+      .input('id', sql.BigInt, phieuSoanHangId).query(`
         WITH Scanned AS (
           SELECT 
             s.ChiTietPhieuSoanHangId, x.CayId, x.MaCay,
@@ -254,15 +265,17 @@ export class PickingOrderRepository implements IPickingOrderRepository {
         WHERE (sc.SoLuong - ISNULL(iss.SoLuong, 0)) > 0
       `);
 
-    const diff = rollDiffResult.recordset?.[0] || { SoCayChuaChot: 0, SoLuongChuaChot: 0 };
+    const diff = rollDiffResult.recordset?.[0] || {
+      SoCayChuaChot: 0,
+      SoLuongChuaChot: 0,
+    };
     const soCayChuaChotDot = Number(diff.SoCayChuaChot) || 0;
     const soLuongChuaChotDot = Number(diff.SoLuongChuaChot) || 0;
 
     // Láº¥y lá»‹ch sá»­ cÃ¡c Ä‘á»£t xuáº¥t
     const batchListResult = await pool
       .request()
-      .input('id', sql.BigInt, phieuSoanHangId)
-      .query(`
+      .input('id', sql.BigInt, phieuSoanHangId).query(`
         SELECT 
           h.DotXuatId,
           h.SoDot,
@@ -278,7 +291,9 @@ export class PickingOrderRepository implements IPickingOrderRepository {
         ORDER BY h.SoDot DESC
       `);
 
-    const danhSachDotXuat: DotXuatItemDTO[] = (batchListResult.recordset || []).map((row) => ({
+    const danhSachDotXuat: DotXuatItemDTO[] = (
+      batchListResult.recordset || []
+    ).map((row) => ({
       dotXuatId: Number(row.DotXuatId),
       soDot: Number(row.SoDot),
       soPhieu: row.SoPhieu,
@@ -309,7 +324,9 @@ export class PickingOrderRepository implements IPickingOrderRepository {
   }
 
   // 2. XÃ¡c nháº­n xuáº¥t kho (xuáº¥t Ä‘á»£t hoáº·c hoÃ n táº¥t xuáº¥t kho)
-  async xacNhanXuatKho(dto: wh_XacNhanXuatKho_RequestDTO): Promise<XacNhanXuatKhoData> {
+  async xacNhanXuatKho(
+    dto: wh_XacNhanXuatKho_RequestDTO,
+  ): Promise<XacNhanXuatKhoData> {
     const pool = await this.databaseService.getPool();
     const transaction = new sql.Transaction(pool);
 
@@ -326,18 +343,24 @@ export class PickingOrderRepository implements IPickingOrderRepository {
       `);
 
       if (!headerResult.recordset || headerResult.recordset.length === 0) {
-        throw new NotFoundException(`Phiáº¿u soáº¡n hÃ ng [${dto.PhieuSoanHangId}] khÃ´ng tá»“n táº¡i.`);
+        throw new NotFoundException(
+          `Phiáº¿u soáº¡n hÃ ng [${dto.PhieuSoanHangId}] khÃ´ng tá»“n táº¡i.`,
+        );
       }
 
       const header = headerResult.recordset[0];
       const tinhTrangHienTai = String(header.TinhTrang || '').toLowerCase();
 
       if (tinhTrangHienTai === 'huy') {
-        throw new BadRequestException(`Phiáº¿u soáº¡n hÃ ng [${header.MaSoPhieuSoan}] Ä‘Ã£ bá»‹ há»§y, khÃ´ng thá»ƒ xuáº¥t kho.`);
+        throw new BadRequestException(
+          `Phiáº¿u soáº¡n hÃ ng [${header.MaSoPhieuSoan}] Ä‘Ã£ bá»‹ há»§y, khÃ´ng thá»ƒ xuáº¥t kho.`,
+        );
       }
 
       if (tinhTrangHienTai === 'hoanthanh') {
-        throw new BadRequestException(`Phiáº¿u soáº¡n hÃ ng [${header.MaSoPhieuSoan}] Ä‘Ã£ hoÃ n thÃ nh trÆ°á»›c Ä‘Ã³.`);
+        throw new BadRequestException(
+          `Phiáº¿u soáº¡n hÃ ng [${header.MaSoPhieuSoan}] Ä‘Ã£ hoÃ n thÃ nh trÆ°á»›c Ä‘Ã³.`,
+        );
       }
 
       // 2. Láº¥y danh sÃ¡ch cÃ¢y Ä‘Ã£ quÃ©t
@@ -450,7 +473,10 @@ export class PickingOrderRepository implements IPickingOrderRepository {
           FROM dbo.WH_PhieuSoanHang_DotXuat WHERE PhieuSoanHangId = @id
         `);
 
-        if (batchInsertResult.recordset && batchInsertResult.recordset.length > 0) {
+        if (
+          batchInsertResult.recordset &&
+          batchInsertResult.recordset.length > 0
+        ) {
           batchId = Number(batchInsertResult.recordset[0].DotXuatId);
           soDot = Number(batchInsertResult.recordset[0].SoDot);
         }
@@ -490,7 +516,9 @@ export class PickingOrderRepository implements IPickingOrderRepository {
         soDot = Number(lastBatchResult.recordset?.[0]?.SoDot) || 0;
 
         if (batchId === 0 && scannedRows.length === 0) {
-          throw new BadRequestException('ChÆ°a cÃ³ cÃ¢y nÃ o Ä‘Æ°á»£c ghi nháº­n quÃ©t xuáº¥t. Vui lÃ²ng quÃ©t váº­t tÆ° trÆ°á»›c!');
+          throw new BadRequestException(
+            'ChÆ°a cÃ³ cÃ¢y nÃ o Ä‘Æ°á»£c ghi nháº­n quÃ©t xuáº¥t. Vui lÃ²ng quÃ©t váº­t tÆ° trÆ°á»›c!',
+          );
         }
       }
 
@@ -523,10 +551,18 @@ export class PickingOrderRepository implements IPickingOrderRepository {
 
         // HoÃ n táº¥t phiáº¿u soáº¡n hÃ ng: gá»i Stored Procedure chÃ­nh thá»©c cá»§a há»‡ thá»‘ng
         const completeProcReq = new sql.Request(transaction);
-        completeProcReq.input('PhieuSoanHangId', sql.BigInt, dto.PhieuSoanHangId);
+        completeProcReq.input(
+          'PhieuSoanHangId',
+          sql.BigInt,
+          dto.PhieuSoanHangId,
+        );
         completeProcReq.input('NguoiXacNhan', sql.BigInt, dto.tkId);
         completeProcReq.input('TKIdXacNhan', sql.BigInt, dto.tkId);
-        completeProcReq.input('TenNguoiXacNhan', sql.NVarChar(200), dto.tenNguoiXacNhan);
+        completeProcReq.input(
+          'TenNguoiXacNhan',
+          sql.NVarChar(200),
+          dto.tenNguoiXacNhan,
+        );
         await completeProcReq.execute('wh_PhieuSoanHang_XacNhanXuat');
 
         // Cáº­p nháº­t ÄÆ¡n Ä‘áº·t hÃ ng LSX (OMM_DonDatHang_LSX) vÃ  sá»‘ lÆ°á»£ng thá»±c xuáº¥t

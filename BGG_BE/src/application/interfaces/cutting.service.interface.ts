@@ -10,7 +10,7 @@ import {
   quetNhanCayGoc_RequestDTO,
   Cutting_HoachToanThuong_QuetNhanCay_RequestDTO,
   themCayNoi_RequestDTO,
-} from '../dtos/cutting-request.dto.js';
+} from '../dtos/cutting/cutting-request.dto.js';
 
 import {
   CUTTING_LAYDANHSACH_BANCAT_THEO_TKID_ResponseDTO,
@@ -32,7 +32,7 @@ import {
   quetNhanCayGoc_ResponseDTO,
   Cutting_HoachToanThuong_QuetNhanCay_ResponseDTO,
   themCayNoi_ResponseDTO,
-} from '../dtos/cutting-response.dto.js';
+} from '../dtos/cutting/cutting-response.dto.js';
 
 export interface ICuttingService {
   loadDanhSachBanCat(

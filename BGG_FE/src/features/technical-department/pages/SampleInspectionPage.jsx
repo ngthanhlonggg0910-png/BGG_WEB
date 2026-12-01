@@ -1,5 +1,6 @@
 import { Modal, Radio } from "antd";
 import {
+  ChessKing,
   ChevronDown,
   ChevronUp,
   ClipboardCheck,
@@ -194,6 +195,7 @@ export default function SampleInspectionPage() {
 
       case "ĐTS (QA MẪU)": {
         setModeDoThongSo("qa");
+        const loaiDoThongSo = "qa";
         try {
           const barcodeMau = barCodeMau.trim();
           if (!barcodeMau) {
@@ -217,7 +219,7 @@ export default function SampleInspectionPage() {
             showErrorToast("Không tìm thấy Version bảng thông số");
             return;
           }
-          console.log("cd: ", versions.length);
+
           if (versions.length > 1) {
             setDsVersion(versions);
             setSelectedVersion("");
@@ -225,17 +227,27 @@ export default function SampleInspectionPage() {
             return;
           }
 
-          // navigate("/sample-measurement", {
-          //   state: {
-          //     barcodeMau: response.data.BarcodeMau,
-          //     maHang: response.data.MaHang,
-          //     mua: response.data.Mua,
-          //     size: response.data.Size,
-          //     version: response.data.Version,
-          //     type: response.data.Type,
-          //     loai: "qa",
-          //   },
-          // });
+          const responseType = await layDanhSachType({
+            MaHang: checkResult.data?.MaHang,
+            Mua: checkResult.data?.Mua,
+            Version: versionResult.data[0].Version,
+            isBanHanh: versionResult.data[0].isBanHanh,
+          });
+
+          navigate("/sample-measurement", {
+            state: {
+              barcodeMau: checkResult.data.BarcodeMau,
+              MaHang: checkResult.data.MaHang,
+              Mua: checkResult.data.Mua,
+              Size: checkResult.data.Size,
+              Version: versionResult.data[0].Version,
+              Type:
+                responseType.data[0].type === "kd"
+                  ? null
+                  : responseType.data[0].type,
+              Loai: loaiDoThongSo,
+            },
+          });
         } catch (error) {
           console.error("Kiểm tra điều kiện đo thông số lỗi:", error);
           showErrorToast(
@@ -248,6 +260,7 @@ export default function SampleInspectionPage() {
 
       case "ĐTS (AUTONOMY)": {
         setModeDoThongSo("auto");
+        const loaiDoThongSo = "auto";
         try {
           const barcodeMau = barCodeMau.trim();
           if (!barcodeMau) {
@@ -278,7 +291,35 @@ export default function SampleInspectionPage() {
             setIsOpenPopupVersion(true);
             return;
           }
-        } catch (error) {}
+
+          const responseType = await layDanhSachType({
+            MaHang: checkResult.data?.MaHang,
+            Mua: checkResult.data?.Mua,
+            Version: versionResult.data[0].Version,
+            isBanHanh: versionResult.data[0].isBanHanh,
+          });
+
+          navigate("/sample-measurement", {
+            state: {
+              barcodeMau: checkResult.data.BarcodeMau,
+              MaHang: checkResult.data.MaHang,
+              Mua: checkResult.data.Mua,
+              Size: checkResult.data.Size,
+              Version: versionResult.data[0].Version,
+              Type:
+                responseType.data[0].type === "kd"
+                  ? null
+                  : responseType.data[0].type,
+              Loai: loaiDoThongSo,
+            },
+          });
+        } catch (error) {
+          console.error("Kiểm tra điều kiện đo thông số lỗi:", error);
+          showErrorToast(
+            error.message ||
+              "Có lỗi xảy ra khi kiểm tra điều kiện đo thông số.",
+          );
+        }
         break;
       }
       default:
@@ -524,58 +565,52 @@ export default function SampleInspectionPage() {
                       Thông tin phiếu
                     </h2>
                   </div>
-                  <span className="hidden items-center gap-1.5 text-xs font-bold text-egmf-muted sm:flex">
-                    <span className="size-2 rounded-full bg-rose-500" /> Cần xử
-                    lý
-                  </span>
                 </header>
                 <div className="p-3 sm:p-4 [&_dt]:!text-xs [&_dd]:!text-sm [&_h3]:!text-xs">
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div>
-                      <p className="m-0 text-xs font-bold uppercase tracking-[0.04em]">
-                        Trạng thái QA
-                      </p>
-                      <p
-                        className={`
-                      m-0 mt-1 text-base font-extrabold
-                      ${
+                  <div className="grid grid-cols-2 gap-x-5 gap-y-2 text-sm text-egmf-ink sm:text-base">
+                    <p className="m-0 min-w-0 break-words">
+                      Mã hàng: {displayPreviewValue(thongTinPhieu.MaHang)}
+                    </p>
+                    <p className="m-0 min-w-0 break-words">
+                      Màu: {displayPreviewValue(thongTinPhieu.Mau)}
+                    </p>
+                    <p className="m-0 min-w-0 break-words">
+                      Mùa: {displayPreviewValue(thongTinPhieu.Mua)}
+                    </p>
+                    <p className="m-0 min-w-0 break-words">
+                      Size: {displayPreviewValue(thongTinPhieu.Size)}
+                    </p>
+                    <p
+                      className={`m-0 min-w-0 break-words font-extrabold ${
                         thongTinPhieu.TrangThai === "HÀNG LỖI"
                           ? "text-red-500"
                           : thongTinPhieu.TrangThai === "HÀNG ĐẠT"
-                            ? "text-green-500"
+                            ? "text-egmf-success"
                             : thongTinPhieu.TrangThai === "HÀNG SỬA"
                               ? "text-orange-500"
                               : "text-slate-500"
-                      }
-                    `}
-                      >
-                        {displayPreviewValue(thongTinPhieu.TrangThai)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="m-0 text-xs font-bold uppercase tracking-[0.04em]">
-                        Trạng thái Autonomy
-                      </p>
-                      <p
-                        className={`
-                      m-0 mt-1 text-base font-extrabold
-                      ${
+                      }`}
+                    >
+                      Trạng thái QA:{" "}
+                      {displayPreviewValue(thongTinPhieu.TrangThai)}
+                    </p>
+                    <p
+                      className={`m-0 min-w-0 break-words font-extrabold ${
                         thongTinPhieu.TrangThaiAutonomy === "HÀNG LỖI"
                           ? "text-red-500"
                           : thongTinPhieu.TrangThaiAutonomy === "HÀNG ĐẠT"
-                            ? "text-green-500"
+                            ? "text-egmf-success"
                             : thongTinPhieu.TrangThaiAutonomy === "HÀNG SỬA"
                               ? "text-orange-500"
                               : "text-slate-500"
-                      }
-                    `}
-                      >
-                        {displayPreviewValue(thongTinPhieu.TrangThaiAutonomy)}
-                      </p>
-                    </div>
+                      }`}
+                    >
+                      Trạng thái AUTONOMY:{" "}
+                      {displayPreviewValue(thongTinPhieu.TrangThaiAutonomy)}
+                    </p>
                   </div>
 
-                  <dl className={`mt-3 ${detailGridClass}`}>
+                  <dl className={`hidden mt-3 ${detailGridClass}`}>
                     <div className="min-w-0">
                       <dt className="text-[10px] font-bold uppercase text-egmf-muted">
                         Mã hàng
@@ -664,7 +699,7 @@ export default function SampleInspectionPage() {
                     type="button"
                     onClick={() => setExpanded((current) => !current)}
                     aria-expanded={expanded}
-                    className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-egmf-primary-border-soft bg-egmf-primary-soft px-4 text-base font-extrabold text-egmf-primary shadow-sm transition hover:border-egmf-primary-border hover:bg-egmf-primary-tint hover:text-egmf-primary-strong focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-egmf-primary/15"
+                    className="hidden mt-4 min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-egmf-primary-border-soft bg-egmf-primary-soft px-4 text-base font-extrabold text-egmf-primary shadow-sm transition hover:border-egmf-primary-border hover:bg-egmf-primary-tint hover:text-egmf-primary-strong focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-egmf-primary/15"
                   >
                     {expanded
                       ? "Thu gọn thông tin chi tiết"

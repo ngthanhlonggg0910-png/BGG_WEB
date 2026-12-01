@@ -8,7 +8,7 @@ import type {
   lib_Ro_DanhSachTheoKID_MaRo_ArtLotMau_Cay_TKId_ResponseDTO,
   lib_Ro_CapNhatViTri_New_ResponseDTO,
   Lib_RO_TimTheoKho_ViTri_ResponseDTO,
-} from '../dtos/warehouse-response.js';
+} from '../dtos/warehouse/warehouse-response.js';
 import type {
   lib_Ro_DanhSachTheoKID_MaHang_RequestDTO,
   lib_Ro_DanhSachTheoMaViTri_TimPOVaSizeCode_RequestDTO,
@@ -18,7 +18,7 @@ import type {
   Lib_RO_TimTheoKho_ViTri_RequestDTO,
   lib_Ro_DanhSachCayTheoKID_MaRo_TKId_RequestDTO,
   lib_Ro_DanhSachTheoKID_MaRo_ArtLotMau_Cay_TKId_RequestDTO,
-} from '../dtos/warehouse-request.dto.js';
+} from '../dtos/warehouse/warehouse-request.dto.js';
 
 export interface IWarehouseService {
   getDanhSachKhoTheoTKId(

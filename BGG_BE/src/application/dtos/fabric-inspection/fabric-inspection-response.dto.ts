@@ -6,7 +6,7 @@ import {
   QM_PhieuKiemVai_TaoPhieuKiem_Auto_Mobile,
   QM_PhieuKiemVai_ThemCayVaoPhieu,
   QM_PhieuKiemVai_XoaPhieu,
-} from '../../domain/entities/fbabric-inspection.js';
+} from '../../../domain/entities/fbabric-inspection.js';
 
 export class QM_PhieuKiemVai_TheoTKId_ResponseDTO {
   success: boolean;

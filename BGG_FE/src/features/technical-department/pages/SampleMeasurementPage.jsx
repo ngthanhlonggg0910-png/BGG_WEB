@@ -39,6 +39,7 @@ export default function SampleMeasurementPage() {
 
   const user = getCurrentUser();
   const location = useLocation();
+  const loai = location.state?.Loai;
   const barcodeMau = location.state?.barcodeMau;
 
   const qaInputRefs = useRef({});
@@ -103,7 +104,7 @@ export default function SampleMeasurementPage() {
       setQaValues((prev) => ({
         ...prev,
         [getQaValueKey(item)]: {
-          ...createQaValue(item),
+          ...createQaValue(item, loai),
           ...prev[getQaValueKey(item)],
           QaValue: qaValue,
         },
@@ -279,17 +280,13 @@ export default function SampleMeasurementPage() {
     },
   ];
 
+  console.log("LOAI: ", location.state?.Loai);
+
   useEffect(() => {
     let daHuy = false;
 
     const taiBangThongSoQAAuto = async () => {
-      if (
-        !barcodeMau ||
-        !user?.data?.TKId ||
-        !location.state?.Loai ||
-        !location.state?.Version
-      )
-        return;
+      // if (!barcodeMau || !user?.data?.TKId || !location.state?.Loai) return;
 
       const payload = {
         BarcodeMau: barcodeMau,
@@ -302,6 +299,7 @@ export default function SampleMeasurementPage() {
         Version: location.state.Version,
         LoaiAoQuan: null,
       };
+      console.log("payload: ", payload);
 
       try {
         setDangTaiBangThongSo(true);
@@ -335,7 +333,7 @@ export default function SampleMeasurementPage() {
             Object.fromEntries(
               measurementRows.map((item) => [
                 getQaValueKey(item),
-                createQaValue(item),
+                createQaValue(item, loai),
               ]),
             ),
           );
@@ -361,6 +359,7 @@ export default function SampleMeasurementPage() {
     };
   }, [
     barcodeMau,
+    loai,
     location.state?.Loai,
     location.state?.Type,
     location.state?.Version,
@@ -371,21 +370,21 @@ export default function SampleMeasurementPage() {
 
   return (
     <MainLayout screenTitle="Đo thông số">
-      <main className="flex min-h-full flex-1 flex-col bg-egmf-surface px-3 py-3 text-egmf-ink sm:px-5 sm:py-4 lg:px-7">
-        <div className="mx-auto flex w-full max-w-[90rem] flex-1 flex-col gap-3">
-          <section className="rounded-lg border border-egmf-border bg-egmf-surface-raised">
-            <div className="flex flex-col gap-3 px-3 py-3 sm:px-4">
-              <div className="flex min-w-0 items-center gap-2">
+      <main className="flex min-h-full flex-1 flex-col bg-egmf-surface px-3 py-3 text-egmf-ink sm:px-5 sm:py-4 lg:px-8 lg:py-6">
+        <div className="mx-auto flex w-full max-w-[96rem] flex-1 flex-col gap-3 lg:gap-4">
+          <section className="rounded-lg border border-egmf-border bg-egmf-surface-raised lg:rounded-2xl lg:shadow-sm">
+            <div className="flex flex-col gap-3 px-3 py-3 sm:px-4 lg:flex-row lg:items-center lg:justify-between lg:gap-8 lg:px-6 lg:py-3">
+              <div className="flex min-w-0 items-center gap-2 lg:gap-3">
                 <ClipboardList
                   size={18}
                   className="shrink-0 text-egmf-primary"
                 />
-                <h2 className="m-0 text-sm font-bold text-egmf-ink">
+                <h2 className="m-0 text-sm font-bold text-egmf-ink lg:text-base">
                   Đo thông số QA
                 </h2>
               </div>
 
-              <div className="grid grid-cols-2 gap-x-5 gap-y-2 rounded-xl border border-egmf-border px-3.5 py-3 sm:max-w-xl">
+              <div className="grid grid-cols-2 gap-x-5 gap-y-2 rounded-xl border border-egmf-border px-3.5 py-3 sm:max-w-xl lg:w-full lg:max-w-2xl lg:px-5 lg:py-3">
                 {sampleDetails.map(({ label, value }, index) => (
                   <HeaderChip
                     key={label}
@@ -398,13 +397,13 @@ export default function SampleMeasurementPage() {
             </div>
           </section>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 lg:mx-auto lg:w-full lg:max-w-5xl lg:grid-cols-4 lg:gap-3">
             {actions.map(({ label, icon: Icon, className, onClick }) => (
               <button
                 key={label}
                 type="button"
                 onClick={onClick}
-                className={`flex min-h-16 w-full items-center justify-center gap-2.5 rounded-xl border px-3 py-4 text-sm font-bold shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-egmf-primary/20 sm:px-5 ${className}`}
+                className={`flex min-h-16 w-full items-center justify-center gap-2.5 rounded-xl border px-3 py-4 text-sm font-bold shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-egmf-primary/20 sm:px-5 lg:min-h-14 lg:px-4 lg:py-3 lg:text-sm ${className}`}
               >
                 <Icon size={21} strokeWidth={2} className="shrink-0" />
                 <span>{label}</span>
@@ -412,9 +411,9 @@ export default function SampleMeasurementPage() {
             ))}
           </div>
 
-          <section className="flex min-h-[28rem] flex-1 flex-col overflow-hidden rounded-lg border border-egmf-border bg-egmf-surface-raised">
-            <header className="flex flex-col gap-3 border-b border-egmf-border-subtle px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex min-w-0 items-center gap-2 justify-between">
+          <section className="flex min-h-[28rem] flex-1 flex-col overflow-hidden rounded-lg border border-egmf-border bg-egmf-surface-raised lg:rounded-2xl lg:shadow-sm">
+            <header className="flex flex-col gap-3 border-b border-egmf-border-subtle px-4 py-3 sm:flex-row sm:items-center sm:justify-between lg:px-6 lg:py-3">
+              <div className="flex min-w-0 items-center gap-2 justify-between lg:gap-3">
                 <Ruler size={18} className="shrink-0 text-egmf-primary" />
                 <div>
                   <h2 className="m-0 text-sm font-bold text-egmf-ink">
@@ -432,7 +431,7 @@ export default function SampleMeasurementPage() {
               </div>
 
               <div className="flex items-center gap-2 sm:w-auto">
-                <label className="flex h-11 flex-1 items-center gap-2.5 rounded-xl border border-egmf-primary-border bg-egmf-primary-tint px-3 shadow-sm transition duration-200 focus-within:border-egmf-primary focus-within:bg-egmf-surface-raised focus-within:shadow-md focus-within:ring-4 focus-within:ring-egmf-primary/10 sm:w-72">
+                <label className="flex h-11 flex-1 items-center gap-2.5 rounded-xl border border-egmf-primary-border bg-egmf-primary-tint px-3 shadow-sm transition duration-200 focus-within:border-egmf-primary focus-within:bg-egmf-surface-raised focus-within:shadow-md focus-within:ring-4 focus-within:ring-egmf-primary/10 sm:w-72 lg:w-80">
                   <Search size={17} className="shrink-0 text-egmf-primary" />
                   <input
                     type="search"
@@ -467,12 +466,13 @@ export default function SampleMeasurementPage() {
                 </p>
               </div>
             ) : (
-              <div className="flex-1 overflow-y-auto p-3 sm:p-4">
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="flex-1 overflow-y-auto p-3 sm:p-4 lg:p-5">
+                <div className="grid gap-3 lg:gap-4 xl:grid-cols-2 2xl:grid-cols-3">
                   {filteredThongSo.map((item, index) => {
                     const itemId = item.Id ?? item.DetailsId;
                     const qaValueKey = getQaValueKey(item);
-                    const qaValue = qaValues[qaValueKey];
+                    const qaValue =
+                      qaValues[qaValueKey] ?? createQaValue(item, loai);
                     const vuotDungSai =
                       !validateCard(qaValue) && checkVuotDungSai(qaValue);
                     const thieuGiaTri = checkQA && validateCard(qaValue);
@@ -480,16 +480,16 @@ export default function SampleMeasurementPage() {
                     return (
                       <div
                         key={`${itemId}-${index}`}
-                        className="rounded-2xl border border-egmf-border bg-egmf-surface-raised p-5 shadow-[0_2px_8px_rgb(15_23_42/0.12)] sm:p-6"
+                        className="rounded-2xl border border-egmf-border bg-egmf-surface-raised p-5 shadow-[0_2px_8px_rgb(15_23_42/0.12)] sm:p-6 2xl:p-4"
                       >
                         <div className="flex min-w-0 items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <h3 className="m-0 break-words text-xl font-bold leading-6 text-egmf-ink sm:text-2xl">
+                            <h3 className="m-0 break-words text-xl font-bold leading-6 text-egmf-ink sm:text-2xl lg:text-xl 2xl:text-lg 2xl:leading-5">
                               {item.MoTaViTri || "Chưa có mô tả vị trí"}
                               {item.MaViTri ? ` ${item.MaViTri}` : ""}
                             </h3>
                           </div>
-                          <span className="max-w-[40%] shrink-0 truncate pt-0.5 text-right text-base font-medium italic text-egmf-ink sm:text-lg">
+                          <span className="max-w-[40%] shrink-0 truncate pt-0.5 text-right text-base font-medium italic text-egmf-ink sm:text-lg lg:text-base 2xl:text-sm">
                             {item.MoTaMucDo ||
                               item.MaMucDoQuanTrong ||
                               "Bình thường"}
@@ -497,14 +497,14 @@ export default function SampleMeasurementPage() {
                         </div>
 
                         <div
-                          className="mt-5 grid items-end gap-4 sm:grid-cols-[minmax(0,1fr)_11.75rem] sm:gap-6"
+                          className="mt-5 grid items-end gap-4 sm:grid-cols-[minmax(0,1fr)_11.75rem] sm:gap-6 lg:gap-5 2xl:mt-3 2xl:grid-cols-[minmax(0,1fr)_9.5rem] 2xl:gap-3"
                           title={
                             isLocked
                               ? "Phiếu đã ban hành, không thể nhập giá trị QA."
                               : undefined
                           }
                         >
-                          <p className="m-0 self-center text-xl font-medium leading-7 tabular-nums text-egmf-ink sm:text-2xl">
+                          <p className="m-0 min-w-0 self-center break-words text-xl font-medium leading-7 tabular-nums text-egmf-ink sm:text-2xl lg:text-xl 2xl:text-lg 2xl:leading-6">
                             {item.Size || "—"}:{" "}
                             {formatMeasurement(getThongSoBySize(item))}
                             <span className="ml-1 whitespace-nowrap">
@@ -522,10 +522,10 @@ export default function SampleMeasurementPage() {
                               inputMode="decimal"
                               step="any"
                               disabled={isLocked}
-                              value={qaValue?.QaValue ?? ""}
+                              value={qaValue.QaValue ?? ""}
                               placeholder="Nhập giá trị đo"
                               aria-label={`QA mẫu: ${item.MoTaViTri || item.MaViTri || index + 1}`}
-                              className={`h-14 w-full rounded-xl border px-3 text-center text-2xl font-medium tabular-nums shadow-sm outline-none transition-[background-color,border-color,box-shadow] duration-200 ease-out placeholder:text-base placeholder:font-normal placeholder:text-egmf-muted hover:shadow-md focus:outline-none disabled:cursor-not-allowed disabled:pointer-events-none disabled:shadow-none ${
+                              className={`h-14 w-full rounded-xl border px-3 text-center text-2xl font-medium tabular-nums shadow-sm outline-none transition-[background-color,border-color,box-shadow] duration-200 ease-out placeholder:text-base placeholder:font-normal placeholder:text-egmf-muted hover:shadow-md focus:outline-none disabled:cursor-not-allowed disabled:pointer-events-none disabled:shadow-none 2xl:h-12 2xl:text-xl ${
                                 vuotDungSai
                                   ? "border-egmf-danger/45 bg-egmf-danger/15 text-egmf-ink shadow-[inset_0_0_0_1px_rgb(220_38_38/0.04)] focus:border-egmf-danger focus:bg-egmf-danger/20 focus:ring-4 focus:ring-egmf-danger/15"
                                   : !validateCard(qaValue)
@@ -542,7 +542,7 @@ export default function SampleMeasurementPage() {
                                 setQaValues((prev) => ({
                                   ...prev,
                                   [qaValueKey]: {
-                                    ...createQaValue(item),
+                                    ...createQaValue(item, loai),
                                     ...prev[qaValueKey],
                                     QaValue:
                                       inputValue === ""
@@ -635,22 +635,36 @@ function getThongSoBySize(item) {
   return item?.[`${item.Size}_ThongSo`];
 }
 
-function getQaBySize(item) {
-  return item?.[`${item.Size}_qa`] ?? item?.KetQuaDo;
+function getQaBySize(item, loai) {
+  return (
+    item?.[`${item.Size}_${loai === "auto" ? "auto" : "qa"}`] ??
+    item?.GiaTri ??
+    item?.QaValue ??
+    item?.GiaTriQa ??
+    item?.GiaTriQA ??
+    ""
+  );
 }
 
 function getQaValueKey(item) {
   return String(item?.DetailsId ?? item?.Id);
 }
 
-function createQaValue(item) {
+function createQaValue(item, loai) {
   return {
     DetailsId: Number(item?.DetailsId),
-    QaValue: getQaBySize(item) ?? "",
+    QaValue: normalizeQaInputValue(getQaBySize(item, loai)),
     DungSizeAm: item?.DungSizeAm,
     DungSizeDuong: item?.DungSizeDuong,
     thongSoChuan: getThongSoBySize(item),
   };
+}
+
+function normalizeQaInputValue(value) {
+  if (value === null || value === undefined || value === "") return "";
+
+  const numericValue = Number(String(value).trim().replace(",", "."));
+  return Number.isFinite(numericValue) ? numericValue : "";
 }
 
 function formatMeasurement(value, showThreeDecimals = true) {

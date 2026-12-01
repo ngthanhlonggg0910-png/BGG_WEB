@@ -2,9 +2,9 @@ import { Inject, Injectable } from '@nestjs/common';
 import { IMaterialLocationService } from '../interfaces/materiallocation-service.js';
 import type { IMaterialLocationRepository } from '../../domain/repositories/MaterialToBasket.interface.js';
 
-import { MaterialLocationRequestDTO } from '../dtos/materiallocation-request.dto.js';
+import { MaterialLocationRequestDTO } from '../dtos/materiallocation/materiallocation-request.dto.js';
 
-import { MaterialLocationResponseDTO } from '../dtos/materiallocation-response.dto.js';
+import { MaterialLocationResponseDTO } from '../dtos/materiallocation/materiallocation-response.dto.js';
 import { MaterialLocation } from '../../domain/entities/MaterialToBasket.js';
 
 @Injectable()

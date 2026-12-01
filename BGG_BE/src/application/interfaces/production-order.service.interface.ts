@@ -21,5 +21,8 @@ export interface IProductionOrderService {
   }): Promise<any>;
   getChiTietDonDatHangLSX(donDatHangId: number): Promise<any>;
   huyDonDatHangLSX(donDatHangId: number, tkId: number): Promise<any>;
-  taoPhieuSoanHangTuDonDatHang(donDatHangId: number, tkId: number): Promise<any>;
+  taoPhieuSoanHangTuDonDatHang(
+    donDatHangId: number,
+    tkId: number,
+  ): Promise<any>;
 }

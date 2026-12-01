@@ -8,7 +8,7 @@ import {
   wh_ChiTietPhieuSoanHang_ThemMoi_KhongMaRo_NhieuDong_Android_RequestDTO,
   wh_KiemTraTienDoSoanHang_RequestDTO,
   wh_XacNhanXuatKho_RequestDTO,
-} from '../../application/dtos/picking-order-request.dto.js';
+} from '../../application/dtos/picking-order/picking-order-request.dto.js';
 import {
   wh_DanhSachPhieuSoanHang_TuNgayDenNgay_ResponseDTO,
   wh_DanhSachChiTietPhieuSoanHang_TheoPhieuSoanHangId_ResponseDTO,
@@ -17,7 +17,7 @@ import {
   wh_ChiTietPhieuSoanHang_ThemMoi_KhongMaRo_NhieuDong_Android_ResponseDTO,
   wh_KiemTraTienDoSoanHang_ResponseDTO,
   wh_XacNhanXuatKho_ResponseDTO,
-} from '../../application/dtos/picking-order-response.dto.js';
+} from '../../application/dtos/picking-order/picking-order-response.dto.js';
 
 @Controller('picking-order')
 export class PickingOrderController {

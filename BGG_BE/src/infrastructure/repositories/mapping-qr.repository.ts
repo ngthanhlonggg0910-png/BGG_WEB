@@ -13,7 +13,7 @@ import {
 import {
   splitScannedRoll_RequestDTO,
   wh_ChiTietPhieuGiamDinhCay_ThemMoi_MappingQRTrang_Mobile_RequestDTO,
-} from '../../application/dtos/mapping-qr-request.dto.js';
+} from '../../application/dtos/mapping-qr/mapping-qr-request.dto.js';
 import type {
   DeleteScannedRollResult,
   SaveMappingBatchResult,
@@ -221,7 +221,8 @@ export class MappingQrRepository implements IMapingQrRepository {
     await transaction.begin();
 
     try {
-      const rows: wh_ChiTietPhieuGiamDinhCay_ThemMoi_MappingQRTrang_Mobile[] = [];
+      const rows: wh_ChiTietPhieuGiamDinhCay_ThemMoi_MappingQRTrang_Mobile[] =
+        [];
 
       for (let index = 0; index < items.length; index++) {
         const row = await this.execSaveMapping(
@@ -502,7 +503,9 @@ export class MappingQrRepository implements IMapingQrRepository {
       validQuantities.length < 2 ||
       validQuantities.length !== (dto.quantities || []).length
     ) {
-      throw new Error('Cần ít nhất 2 phần, mỗi phần có số lượng lớn hơn 0 để tách tem');
+      throw new Error(
+        'Cần ít nhất 2 phần, mỗi phần có số lượng lớn hơn 0 để tách tem',
+      );
     }
 
     const pool = await this.databaseService.getPool();
@@ -597,7 +600,11 @@ export class MappingQrRepository implements IMapingQrRepository {
           .input('SoGross', sql.Decimal(18, 4), qty)
           .input('DocDate', sql.Date, orig.DocDate ?? new Date())
           .input('MaKho', sql.NVarChar(250), orig.MaKho ?? null)
-          .input('QrTrangMapping', sql.NVarChar(50), orig.QrTrangMapping ?? null)
+          .input(
+            'QrTrangMapping',
+            sql.NVarChar(50),
+            orig.QrTrangMapping ?? null,
+          )
           .input(
             'NguoiMapping',
             sql.NVarChar(250),

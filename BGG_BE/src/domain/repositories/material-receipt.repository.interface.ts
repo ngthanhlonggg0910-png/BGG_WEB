@@ -9,7 +9,7 @@ import {
   wh_QuetNhanCay_RequestDTO,
   wh_XacNhanNhanHang_RequestDTO,
   wh_XacNhanNhanThungGPA_RequestDTO,
-} from '../../application/dtos/material-receipt-request.dto.js';
+} from '../../application/dtos/material-receipt/material-receipt-request.dto.js';
 
 export interface IMaterialReceiptRepository {
   getDanhSachDonNhanHang(

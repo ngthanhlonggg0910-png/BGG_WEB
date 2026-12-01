@@ -3,7 +3,14 @@ export function getThongSoBySize(item) {
 }
 
 export function getQaBySize(item) {
-  return item?.[`${item.Size}_qa`] ?? item?.KetQuaDo;
+  return (
+    item?.GiaTri ??
+    item?.[`${item.Size}_qa`] ??
+    item?.QaValue ??
+    item?.GiaTriQa ??
+    item?.GiaTriQA ??
+    ""
+  );
 }
 
 export function formatMeasurement(value, showThreeDecimals = true) {

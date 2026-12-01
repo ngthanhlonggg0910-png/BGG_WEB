@@ -6,14 +6,14 @@ import {
   wh_QuetNhanCay_RequestDTO,
   wh_XacNhanNhanHang_RequestDTO,
   wh_XacNhanNhanThungGPA_RequestDTO,
-} from '../../application/dtos/material-receipt-request.dto.js';
+} from '../../application/dtos/material-receipt/material-receipt-request.dto.js';
 import {
   wh_DanhSachDonNhanHang_ResponseDTO,
   wh_ChiTietDonNhanHang_ResponseDTO,
   wh_QuetNhanCay_ResponseDTO,
   wh_XacNhanNhanHang_ResponseDTO,
   wh_XacNhanNhanThungGPA_ResponseDTO,
-} from '../../application/dtos/material-receipt-response.dto.js';
+} from '../../application/dtos/material-receipt/material-receipt-response.dto.js';
 
 @Controller('material-receipt')
 export class MaterialReceiptController {

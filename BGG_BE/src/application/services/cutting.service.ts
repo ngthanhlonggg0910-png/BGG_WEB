@@ -28,7 +28,7 @@ import {
   quetNhanCayGoc_ResponseDTO,
   Cutting_HoachToanThuong_QuetNhanCay_ResponseDTO,
   themCayNoi_ResponseDTO,
-} from '../dtos/cutting-response.dto.js';
+} from '../dtos/cutting/cutting-response.dto.js';
 import {
   capNhatHoachToan_RequestDTO,
   capNhatTraiVai_RequestDTO,
@@ -41,7 +41,7 @@ import {
   Cutting_HoachToanThuong_QuetNhanCay_RequestDTO,
   wh_DanhSachChiTietPhieuHoachToan_TheoPhieuHoachToanId_RequestDTO,
   themCayNoi_RequestDTO,
-} from '../dtos/cutting-request.dto.js';
+} from '../dtos/cutting/cutting-request.dto.js';
 
 @Injectable()
 export class CuttingService implements ICuttingService {

@@ -18,7 +18,7 @@ import {
   wh_QuetNhanCay_RequestDTO,
   wh_XacNhanNhanHang_RequestDTO,
   wh_XacNhanNhanThungGPA_RequestDTO,
-} from '../../application/dtos/material-receipt-request.dto.js';
+} from '../../application/dtos/material-receipt/material-receipt-request.dto.js';
 
 @Injectable()
 export class MaterialReceiptRepository implements IMaterialReceiptRepository {
@@ -338,7 +338,9 @@ export class MaterialReceiptRepository implements IMaterialReceiptRepository {
         if (!thungsMap.has(gpaKey)) {
           thungsMap.set(gpaKey, {
             MaGPA: gpaKey,
-            TenThung: gpaKey ? `Thùng ${gpaKey}` : 'Phụ liệu lẻ (Chưa đóng thùng)',
+            TenThung: gpaKey
+              ? `Thùng ${gpaKey}`
+              : 'Phụ liệu lẻ (Chưa đóng thùng)',
             TongSoCay: 0,
             SoCayDaNhan: 0,
             TongSoLuongXuat: 0,
@@ -731,7 +733,8 @@ export class MaterialReceiptRepository implements IMaterialReceiptRepository {
       else trangThaiNhan = 'DaNhanDu';
 
       const isHoanThanh =
-        !dto.huyNhanTatCa && (dto.chotHoanTat || (tongSoCay > 0 && soCayDaNhan >= tongSoCay));
+        !dto.huyNhanTatCa &&
+        (dto.chotHoanTat || (tongSoCay > 0 && soCayDaNhan >= tongSoCay));
 
       if (isHoanThanh) {
         const ddhReq = new sql.Request(transaction);
@@ -866,7 +869,8 @@ export class MaterialReceiptRepository implements IMaterialReceiptRepository {
             nhanReq.input(
               'slNhan',
               sql.Float,
-              item.SoLuongThucNhan !== undefined && item.SoLuongThucNhan !== null
+              item.SoLuongThucNhan !== undefined &&
+                item.SoLuongThucNhan !== null
                 ? Number(item.SoLuongThucNhan)
                 : null,
             );

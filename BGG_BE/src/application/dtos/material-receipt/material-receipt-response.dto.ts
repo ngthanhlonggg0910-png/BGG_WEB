@@ -3,7 +3,7 @@ import {
   MaterialReceiptItemEntity,
   MaterialReceiptRollEntity,
   MaterialReceiptThungEntity,
-} from '../../domain/entities/material-receipt.entity.js';
+} from '../../../domain/entities/material-receipt.entity.js';
 
 export class wh_DanhSachDonNhanHang_ResponseDTO {
   success: boolean;

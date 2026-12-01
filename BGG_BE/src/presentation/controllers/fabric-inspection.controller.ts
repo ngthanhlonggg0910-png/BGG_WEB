@@ -16,7 +16,7 @@ import {
   layMaMau_RequestDTO,
   layArt_RequestDTO,
   layLot_RequestDTO,
-} from '../../application/dtos/fabric-inspection-request.dto.js';
+} from '../../application/dtos/fabric-inspection/fabric-inspection-request.dto.js';
 import {
   QM_PhieuKiemVai_TheoTKId_ResponseDTO,
   QM_PhieuKiemVai_CayVai_TheoPKVId_ResponseDTO,
@@ -39,7 +39,7 @@ import {
   layArt_ResponseDTO,
   layLot_ResponseDTO,
   layNCC_ResponseDTO,
-} from '../../application/dtos/fabric-inspection-response.dto.js';
+} from '../../application/dtos/fabric-inspection/fabric-inspection-response.dto.js';
 
 @Controller('fabric-inspection')
 export class FabricInspectionController {

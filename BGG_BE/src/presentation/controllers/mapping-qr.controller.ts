@@ -19,7 +19,7 @@ import {
   deleteScannedRoll_ResponseDTO,
   getMaterialsByQrTrang_ResponseDTO,
   saveMappingBatch_ResponseDTO,
-} from '../../application/dtos/mapping-qr-response.dto.js';
+} from '../../application/dtos/mapping-qr/mapping-qr-response.dto.js';
 import {
   updateScannedRoll_RequestDTO,
   splitScannedRoll_RequestDTO,
@@ -27,7 +27,7 @@ import {
   wh_ChiTietPhieuGiamDinhCay_ThemMoi_MappingQRTrang_Mobile_RequestDTO,
   deleteScannedRoll_RequestDTO,
   saveMappingBatch_RequestDTO,
-} from '../../application/dtos/mapping-qr-request.dto.js';
+} from '../../application/dtos/mapping-qr/mapping-qr-request.dto.js';
 @Controller('mapping-qr')
 export class MappingQrController {
   constructor(

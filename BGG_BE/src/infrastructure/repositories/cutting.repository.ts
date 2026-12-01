@@ -21,7 +21,7 @@ import {
 import {
   Cutting_HoachToanThuong_QuetNhanCay_RequestDTO,
   quetNhanCayGoc_RequestDTO,
-} from '../../application/dtos/cutting-request.dto.js';
+} from '../../application/dtos/cutting/cutting-request.dto.js';
 
 @Injectable()
 export class CuttingRepository implements ICuttingRepository {

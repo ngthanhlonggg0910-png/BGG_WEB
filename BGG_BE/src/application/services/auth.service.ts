@@ -5,8 +5,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { IUserRepository } from '../../domain/repositories/user.repository.interface.js';
 import type { IAuthService } from '../interfaces/auth-service.interface.js';
 
-import { LoginRequestDTO } from '../dtos/login-request.dto.js';
-import { LoginResponseDTO } from '../dtos/login-response.dto.js';
+import { LoginRequestDTO } from '../dtos/login/login-request.dto.js';
+import { LoginResponseDTO } from '../dtos/login/login-response.dto.js';
 
 @Injectable()
 export class AuthService implements IAuthService {
@@ -18,7 +18,10 @@ export class AuthService implements IAuthService {
   ) {}
 
   async login(dto: LoginRequestDTO): Promise<LoginResponseDTO> {
-    if (typeof dto?.TenTaiKhoan !== 'string' || typeof dto?.MatKhau !== 'string') {
+    if (
+      typeof dto?.TenTaiKhoan !== 'string' ||
+      typeof dto?.MatKhau !== 'string'
+    ) {
       return new LoginResponseDTO(false, 'Sai tài khoản hoặc mật khẩu');
     }
 
