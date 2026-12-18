@@ -141,7 +141,9 @@ export default function ProductionOrderDetailPage() {
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState(null);
   const [quyen, setQuyen] = useState(NO_QUYEN);
-  const coQuyenDatHang = quyen.datHang;
+  const coQuyenDatNguyenLieu = quyen.datNguyenLieu;
+  const coQuyenDatPhuLieu = quyen.datPhuLieu;
+  const coQuyenDatHang = coQuyenDatNguyenLieu || coQuyenDatPhuLieu;
   const [loaiFilter, setLoaiFilter] = useState("ALL");
   const [chiConThieu, setChiConThieu] = useState(false);
   const [keyword, setKeyword] = useState("");
@@ -308,23 +310,33 @@ export default function ProductionOrderDetailPage() {
             )}
 
             {coQuyenDatHang && (
-              <div className="grid grid-cols-2 gap-2 border-t border-slate-100 px-3 pb-3 pt-3 sm:px-5 sm:pb-4">
-                <button
-                  type="button"
-                  onClick={() => openBooking("NguyenLieu")}
-                  className="flex min-h-[48px] touch-manipulation items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2.5 text-xs font-extrabold text-white shadow-xs transition hover:bg-blue-700 active:scale-[0.98] sm:text-sm"
-                >
-                  <Scissors size={16} className="shrink-0" />
-                  <span>Nhà Cắt Đặt NL</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openBooking("PhuLieu")}
-                  className="flex min-h-[48px] touch-manipulation items-center justify-center gap-1.5 rounded-xl bg-amber-600 px-3 py-2.5 text-xs font-extrabold text-white shadow-xs transition hover:bg-amber-700 active:scale-[0.98] sm:text-sm"
-                >
-                  <Shirt size={16} className="shrink-0" />
-                  <span>Nhà May Đặt PL</span>
-                </button>
+              <div
+                className={`grid gap-2 border-t border-slate-100 px-3 pb-3 pt-3 sm:px-5 sm:pb-4 ${
+                  coQuyenDatNguyenLieu && coQuyenDatPhuLieu
+                    ? "grid-cols-2"
+                    : "grid-cols-1"
+                }`}
+              >
+                {coQuyenDatNguyenLieu && (
+                  <button
+                    type="button"
+                    onClick={() => openBooking("NguyenLieu")}
+                    className="flex min-h-[48px] touch-manipulation items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2.5 text-xs font-extrabold text-white shadow-xs transition hover:bg-blue-700 active:scale-[0.98] sm:text-sm"
+                  >
+                    <Scissors size={16} className="shrink-0" />
+                    <span>Nhà Cắt Đặt NL</span>
+                  </button>
+                )}
+                {coQuyenDatPhuLieu && (
+                  <button
+                    type="button"
+                    onClick={() => openBooking("PhuLieu")}
+                    className="flex min-h-[48px] touch-manipulation items-center justify-center gap-1.5 rounded-xl bg-amber-600 px-3 py-2.5 text-xs font-extrabold text-white shadow-xs transition hover:bg-amber-700 active:scale-[0.98] sm:text-sm"
+                  >
+                    <Shirt size={16} className="shrink-0" />
+                    <span>Nhà May Đặt PL</span>
+                  </button>
+                )}
               </div>
             )}
           </section>

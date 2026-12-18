@@ -162,7 +162,99 @@ export function buildMaterialDisplay(bom: BomDisplaySource): { maVatTu: string; 
  */
 export const MATERIAL_ORDER_DEPARTMENTS = ['XÍ NGHIỆP MAY 1', 'XÍ NGHIỆP MAY 2', 'DEVELOPER'];
 
+/** Departments that always have both cutting (NguyenLieu) and sewing (PhuLieu) ordering permissions. */
+export const FULL_ACCESS_MATERIAL_ORDER_DEPARTMENTS = ['DEVELOPER'];
+
+/** SYS_Module.MId values distinguishing cutting vs sewing staff within XÍ NGHIỆP MAY 1 / 2. */
+export const CUTTING_MODULE_ID = 4; // 04. Module Quản lý khâu cắt
+export const SEWING_MODULE_ID = 5; // 05. Module Quản lý khâu may
+
 export interface QuyenDatHangLSX {
   datHang: boolean;
   huyDon: boolean;
+  datNguyenLieu: boolean;
+  datPhuLieu: boolean;
+  huyNguyenLieu: boolean;
+  huyPhuLieu: boolean;
+}
+
+function normalizeDepartmentName(value?: string | null): string {
+  return stripAccents(String(value ?? '').normalize('NFC').trim().toUpperCase());
+}
+
+const NORMALIZED_ORDER_DEPARTMENTS = new Set(
+  MATERIAL_ORDER_DEPARTMENTS.map(normalizeDepartmentName),
+);
+const NORMALIZED_FULL_ACCESS_DEPARTMENTS = new Set(
+  FULL_ACCESS_MATERIAL_ORDER_DEPARTMENTS.map(normalizeDepartmentName),
+);
+
+/**
+ * Resolves per-account LSX ordering & cancellation permissions from active department names
+ * and assigned SYS_Module IDs (Lib_TaiKhoan_Module).
+ *
+ * - DEVELOPER: full access to both cutting (NguyenLieu) and sewing (PhuLieu).
+ * - XÍ NGHIỆP MAY 1 / 2:
+ *   - MId = 4 (Quản lý khâu cắt) -> NguyenLieu (Nhà Cắt / Kho Vải)
+ *   - MId = 5 (Quản lý khâu may) -> PhuLieu (Nhà May / Kho Phụ Liệu)
+ *   - Both MId 4 and 5 -> both warehouses
+ *   - Neither -> no ordering permission
+ * - Other departments -> no ordering permission
+ */
+export function resolveQuyenDatHangLSX(
+  departments: ReadonlyArray<string | null | undefined>,
+  moduleIds: ReadonlyArray<number | string | null | undefined>,
+): QuyenDatHangLSX {
+  const normalizedDepts = departments.map(normalizeDepartmentName).filter(Boolean);
+
+  if (normalizedDepts.some((dept) => NORMALIZED_FULL_ACCESS_DEPARTMENTS.has(dept))) {
+    return {
+      datHang: true,
+      huyDon: true,
+      datNguyenLieu: true,
+      datPhuLieu: true,
+      huyNguyenLieu: true,
+      huyPhuLieu: true,
+    };
+  }
+
+  const inAllowedDepartment = normalizedDepts.some((dept) =>
+    NORMALIZED_ORDER_DEPARTMENTS.has(dept),
+  );
+  if (!inAllowedDepartment) {
+    return {
+      datHang: false,
+      huyDon: false,
+      datNguyenLieu: false,
+      datPhuLieu: false,
+      huyNguyenLieu: false,
+      huyPhuLieu: false,
+    };
+  }
+
+  const assignedModules = new Set(
+    moduleIds.map((id) => Number(id)).filter((id) => Number.isFinite(id)),
+  );
+  const datNguyenLieu = assignedModules.has(CUTTING_MODULE_ID);
+  const datPhuLieu = assignedModules.has(SEWING_MODULE_ID);
+
+  return {
+    datHang: datNguyenLieu || datPhuLieu,
+    huyDon: datNguyenLieu || datPhuLieu,
+    datNguyenLieu,
+    datPhuLieu,
+    huyNguyenLieu: datNguyenLieu,
+    huyPhuLieu: datPhuLieu,
+  };
+}
+
+export function hasKhoPermission(
+  quyen: QuyenDatHangLSX,
+  action: 'datHang' | 'huyDon',
+  loaiKho: LoaiKho,
+): boolean {
+  if (action === 'datHang') {
+    return loaiKho === 'NguyenLieu' ? quyen.datNguyenLieu : quyen.datPhuLieu;
+  }
+  return loaiKho === 'NguyenLieu' ? quyen.huyNguyenLieu : quyen.huyPhuLieu;
 }
