@@ -13,8 +13,10 @@ import {
   MATERIAL_ORDER_DEPARTMENTS,
   buildMaterialDisplay,
   classifyLoaiKho,
+  hasKhoPermission,
   matchesColor,
   matchesSize,
+  resolveQuyenDatHangLSX,
   type LoaiKho,
   type QuyenDatHangLSX,
 } from '../../domain/production-order/material-rules.js';
@@ -209,8 +211,10 @@ export class ProductionOrderRepository implements IProductionOrderRepository {
   }
 
   /**
-   * Accounts with an active employee link in one of MATERIAL_ORDER_DEPARTMENTS
-   * (XÍ NGHIỆP MAY 1, XÍ NGHIỆP MAY 2, DEVELOPER) may place and cancel LSX material orders.
+   * Resolves per-account ordering and cancellation permissions:
+   * - DEVELOPER: both cutting (NguyenLieu) and sewing (PhuLieu).
+   * - XÍ NGHIỆP MAY 1 / 2: split by assigned module in Lib_TaiKhoan_Module
+   *   (MId = 4 Quản lý khâu cắt -> NguyenLieu, MId = 5 Quản lý khâu may -> PhuLieu).
    */
   private async getQuyen(
     runner: sql.ConnectionPool | sql.Transaction,
@@ -219,35 +223,55 @@ export class ProductionOrderRepository implements IProductionOrderRepository {
     const req = (
       runner instanceof sql.Transaction ? new sql.Request(runner) : runner.request()
     ).input('TKId', sql.BigInt, tkId);
-    const names = MATERIAL_ORDER_DEPARTMENTS.map((name, i) => {
-      req.input(`Pb${i}`, sql.NVarChar(250), name);
-      return `@Pb${i}`;
-    });
     const res = await req.query(`
-      SELECT TOP 1 1 AS Ok
+      SELECT DISTINCT LTRIM(RTRIM(pb.TenPhongBan)) AS TenPhongBan
       FROM dbo.Lib_TaiKhoan tk
       INNER JOIN dbo.Lib_NhanVien_TaiKhoan nvtk ON nvtk.TenDangNhap = tk.TenDangNhap AND nvtk.isActived = 1
       INNER JOIN dbo.Lib_NhanVien nv ON nv.NVId = nvtk.NVId
       INNER JOIN dbo.Lib_PhongBan pb ON pb.PbId = nv.PbId
-      WHERE tk.UId = @TKId
-        AND LTRIM(RTRIM(pb.TenPhongBan)) COLLATE Latin1_General_CI_AI IN (${names.join(', ')})
+      WHERE tk.UId = @TKId;
+
+      SELECT DISTINCT tm.MId
+      FROM dbo.Lib_TaiKhoan_Module tm
+      WHERE tm.TKId = @TKId;
     `);
-    const ok = res.recordset.length > 0;
-    return { datHang: ok, huyDon: ok };
+    const recordsets = res.recordsets as sql.IRecordSet<any>[];
+    const departments = (recordsets?.[0] ?? []).map((r) => String(r.TenPhongBan ?? ''));
+    const moduleIds = (recordsets?.[1] ?? []).map((r) => Number(r.MId));
+    return resolveQuyenDatHangLSX(departments, moduleIds);
+  }
+
+  private assertQuyenFromResolved(
+    perms: QuyenDatHangLSX,
+    quyen: 'datHang' | 'huyDon',
+    loaiKho?: LoaiKho,
+  ): void {
+    const actionLabel = quyen === 'datHang' ? 'đặt hàng' : 'hủy đơn đặt hàng';
+    if (!perms[quyen]) {
+      throw new ForbiddenException(
+        `Chỉ tài khoản thuộc ${MATERIAL_ORDER_DEPARTMENTS.join(' / ')} đã được cấp module Khâu cắt hoặc Khâu may mới được ${actionLabel} vật tư LSX.`,
+      );
+    }
+    if (loaiKho && !hasKhoPermission(perms, quyen, loaiKho)) {
+      const targetLabel =
+        loaiKho === 'NguyenLieu'
+          ? 'Nguyên liệu (Nhà Cắt / Kho Vải)'
+          : 'Phụ liệu (Nhà May / Kho Phụ Liệu)';
+      throw new ForbiddenException(
+        `Tài khoản của bạn không có quyền ${actionLabel} ${targetLabel}.`,
+      );
+    }
   }
 
   private async assertQuyen(
     runner: sql.ConnectionPool | sql.Transaction,
     tkId: number,
-    quyen: keyof QuyenDatHangLSX,
-  ): Promise<void> {
-    if (!(await this.getQuyen(runner, tkId))[quyen]) {
-      throw new ForbiddenException(
-        `Chỉ tài khoản thuộc ${MATERIAL_ORDER_DEPARTMENTS.join(' / ')} mới được ${
-          quyen === 'datHang' ? 'đặt hàng' : 'hủy đơn đặt hàng'
-        } vật tư LSX.`,
-      );
-    }
+    quyen: 'datHang' | 'huyDon',
+    loaiKho?: LoaiKho,
+  ): Promise<QuyenDatHangLSX> {
+    const perms = await this.getQuyen(runner, tkId);
+    this.assertQuyenFromResolved(perms, quyen, loaiKho);
+    return perms;
   }
 
   /**
@@ -557,7 +581,7 @@ export class ProductionOrderRepository implements IProductionOrderRepository {
     await tx.begin(sql.ISOLATION_LEVEL.SERIALIZABLE);
 
     try {
-      await this.assertQuyen(tx, tkId, 'datHang');
+      const perms = await this.assertQuyen(tx, tkId, 'datHang');
       const nguoiDat = await this.getTenNguoiThaoTac(tx, tkId);
 
       const lsxRes = await new sql.Request(tx)
@@ -628,6 +652,10 @@ export class ProductionOrderRepository implements IProductionOrderRepository {
           soLuongYeuCau: item.soLuongYeuCau,
           ghiChu: item.ghiChu,
         });
+      }
+
+      for (const loaiKho of groupsByKho.keys()) {
+        this.assertQuyenFromResolved(perms, 'datHang', loaiKho);
       }
 
       const now = new Date();
@@ -907,7 +935,7 @@ export class ProductionOrderRepository implements IProductionOrderRepository {
     await tx.begin(sql.ISOLATION_LEVEL.SERIALIZABLE);
 
     try {
-      await this.assertQuyen(tx, tkId, 'huyDon');
+      const perms = await this.assertQuyen(tx, tkId, 'huyDon');
       const nguoiHuy = await this.getTenNguoiThaoTac(tx, tkId);
 
       const checkRes = await new sql.Request(tx)
@@ -916,6 +944,7 @@ export class ProductionOrderRepository implements IProductionOrderRepository {
           SELECT 
             d.DonDatHangId,
             d.SoDonDatHang,
+            d.LoaiDatHang,
             d.TrangThai,
             d.PhieuSoanHangId,
             psh.MaSoPhieuSoan,
@@ -933,6 +962,11 @@ export class ProductionOrderRepository implements IProductionOrderRepository {
       }
 
       const row = checkRes.recordset[0];
+      const loaiKhoDon: LoaiKho =
+        String(row.LoaiDatHang || '').trim().toLowerCase() === 'nguyenlieu'
+          ? 'NguyenLieu'
+          : 'PhuLieu';
+      this.assertQuyenFromResolved(perms, 'huyDon', loaiKhoDon);
       const soDDH = String(row.SoDonDatHang || '');
       const trangThai = String(row.TrangThai || '').trim();
       const pshId =

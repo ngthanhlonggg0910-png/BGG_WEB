@@ -23,6 +23,7 @@ import dayjs from "dayjs";
 
 import MainLayout from "../../../layouts/MainLayout/MainLayout";
 import {
+  canCancelOrderByPermission,
   cancelMaterialOrderFromLsx,
   createPickingOrderFromMaterialOrder,
   getListProductionOrders,
@@ -148,10 +149,13 @@ export default function ProductionOrderListPage({ initialTab }) {
     : "lsx";
   const [activeTab, setActiveTab] = useState(currentTab); // "lsx" | "ddh" | "ddh_huy"
 
-  // Chỉ XÍ NGHIỆP MAY 1 / 2 và DEVELOPER được đặt / hủy đơn (server kiểm tra lại theo token).
+  // Phân quyền đặt / hủy đơn theo tài khoản (server kiểm tra lại theo token):
+  // DEVELOPER được cả hai; XÍ NGHIỆP MAY 1/2 tách theo Module 04 (Khâu cắt) và Module 05 (Khâu may).
   const [quyen, setQuyen] = useState(NO_QUYEN);
-  const coQuyenDatHang = quyen.datHang;
-  const coQuyenHuyDon = quyen.huyDon;
+  const coQuyenDatNguyenLieu = quyen.datNguyenLieu;
+  const coQuyenDatPhuLieu = quyen.datPhuLieu;
+  const hienThiNutCat = coQuyenDatNguyenLieu || !coQuyenDatPhuLieu;
+  const hienThiNutMay = coQuyenDatPhuLieu || !coQuyenDatNguyenLieu;
   useEffect(() => {
     let active = true;
     getMaterialOrderPermissions()
@@ -1022,27 +1026,43 @@ export default function ProductionOrderListPage({ initialTab }) {
                             <Eye size={16} className="shrink-0" />
                             <span>Xem chi tiết đặt / nhận vật tư</span>
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => handleOpenBooking(lsx, "NguyenLieu")}
-                            disabled={!coQuyenDatHang}
-                            title={coQuyenDatHang ? undefined : "Chỉ XÍ NGHIỆP MAY 1 / 2 và DEVELOPER được đặt hàng"}
-                            className="flex min-h-[48px] touch-manipulation items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2.5 text-xs font-extrabold text-white shadow-xs transition hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
-                          >
-                            <Scissors size={16} className="shrink-0" />
-                            <span>Nhà Cắt Đặt NL</span>
-                          </button>
+                          {hienThiNutCat && (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenBooking(lsx, "NguyenLieu")}
+                              disabled={!coQuyenDatNguyenLieu}
+                              title={
+                                coQuyenDatNguyenLieu
+                                  ? undefined
+                                  : "Tài khoản không có quyền đặt Nguyên liệu (Nhà Cắt)"
+                              }
+                              className={`${
+                                !hienThiNutMay ? "col-span-2" : ""
+                              } flex min-h-[48px] touch-manipulation items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2.5 text-xs font-extrabold text-white shadow-xs transition hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm`}
+                            >
+                              <Scissors size={16} className="shrink-0" />
+                              <span>Nhà Cắt Đặt NL</span>
+                            </button>
+                          )}
 
-                          <button
-                            type="button"
-                            onClick={() => handleOpenBooking(lsx, "PhuLieu")}
-                            disabled={!coQuyenDatHang}
-                            title={coQuyenDatHang ? undefined : "Chỉ XÍ NGHIỆP MAY 1 / 2 và DEVELOPER được đặt hàng"}
-                            className="flex min-h-[48px] touch-manipulation items-center justify-center gap-1.5 rounded-xl bg-amber-600 px-3 py-2.5 text-xs font-extrabold text-white shadow-xs transition hover:bg-amber-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
-                          >
-                            <Shirt size={16} className="shrink-0" />
-                            <span>Nhà May Đặt PL</span>
-                          </button>
+                          {hienThiNutMay && (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenBooking(lsx, "PhuLieu")}
+                              disabled={!coQuyenDatPhuLieu}
+                              title={
+                                coQuyenDatPhuLieu
+                                  ? undefined
+                                  : "Tài khoản không có quyền đặt Phụ liệu (Nhà May)"
+                              }
+                              className={`${
+                                !hienThiNutCat ? "col-span-2" : ""
+                              } flex min-h-[48px] touch-manipulation items-center justify-center gap-1.5 rounded-xl bg-amber-600 px-3 py-2.5 text-xs font-extrabold text-white shadow-xs transition hover:bg-amber-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm`}
+                            >
+                              <Shirt size={16} className="shrink-0" />
+                              <span>Nhà May Đặt PL</span>
+                            </button>
+                          )}
                         </div>
                       </article>
                     );
@@ -1064,7 +1084,9 @@ export default function ProductionOrderListPage({ initialTab }) {
                 {filteredDdh.map((ddh) => {
                   const isCat = ddh.LoaiDatHang === "NguyenLieu";
                   const st = getDdhStatusBadge(ddh);
-                  const allowCancel = coQuyenHuyDon && canCancelDdh(ddh);
+                  const allowCancel =
+                    canCancelOrderByPermission(quyen, ddh.LoaiDatHang) &&
+                    canCancelDdh(ddh);
                   const allowCreatePsh = canCreatePsh(ddh);
                   const isThisCreating = creatingPshId === ddh.DonDatHangId;
 
@@ -1568,7 +1590,8 @@ export default function ProductionOrderListPage({ initialTab }) {
                   )}
 
                 {/* NÚT HỦY ĐƠN ĐẶT */}
-                {coQuyenHuyDon && canCancelDdh(selectedDdh) && (
+                {canCancelOrderByPermission(quyen, selectedDdh.LoaiDatHang) &&
+                  canCancelDdh(selectedDdh) && (
                   <button
                     type="button"
                     disabled={cancelling}

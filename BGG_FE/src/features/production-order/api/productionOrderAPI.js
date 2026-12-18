@@ -31,11 +31,68 @@ export async function createMaterialOrderFromLsx(payload) {
 }
 
 // Quyền đặt / hủy đơn của tài khoản đang đăng nhập:
-// chỉ tài khoản thuộc phòng ban XÍ NGHIỆP MAY 1, XÍ NGHIỆP MAY 2, DEVELOPER
-export const NO_MATERIAL_ORDER_PERMISSION = { datHang: false, huyDon: false };
+// - DEVELOPER: cả Nhà Cắt (Nguyên liệu) và Nhà May (Phụ liệu)
+// - XÍ NGHIỆP MAY 1 / 2: tách theo Lib_TaiKhoan_Module (MId=4 Khâu cắt -> Nguyên liệu, MId=5 Khâu may -> Phụ liệu)
+export const NO_MATERIAL_ORDER_PERMISSION = {
+  datHang: false,
+  huyDon: false,
+  datNguyenLieu: false,
+  datPhuLieu: false,
+  huyNguyenLieu: false,
+  huyPhuLieu: false,
+};
 
 export function toMaterialOrderPermissions(data) {
-  return { datHang: Boolean(data?.datHang), huyDon: Boolean(data?.huyDon) };
+  const datNguyenLieu =
+    data?.datNguyenLieu !== undefined
+      ? Boolean(data.datNguyenLieu)
+      : Boolean(data?.datHang);
+  const datPhuLieu =
+    data?.datPhuLieu !== undefined
+      ? Boolean(data.datPhuLieu)
+      : Boolean(data?.datHang);
+  const huyNguyenLieu =
+    data?.huyNguyenLieu !== undefined
+      ? Boolean(data.huyNguyenLieu)
+      : Boolean(data?.huyDon);
+  const huyPhuLieu =
+    data?.huyPhuLieu !== undefined
+      ? Boolean(data.huyPhuLieu)
+      : Boolean(data?.huyDon);
+  return {
+    datHang: Boolean(data?.datHang ?? (datNguyenLieu || datPhuLieu)),
+    huyDon: Boolean(data?.huyDon ?? (huyNguyenLieu || huyPhuLieu)),
+    datNguyenLieu,
+    datPhuLieu,
+    huyNguyenLieu,
+    huyPhuLieu,
+  };
+}
+
+export function canOrderTypeByPermission(quyen, loaiDatHang) {
+  if (!quyen) return false;
+  if (loaiDatHang === "NguyenLieu") return Boolean(quyen.datNguyenLieu);
+  if (loaiDatHang === "PhuLieu") return Boolean(quyen.datPhuLieu);
+  if (loaiDatHang === "ALL") {
+    return Boolean(quyen.datNguyenLieu && quyen.datPhuLieu);
+  }
+  return Boolean(quyen.datHang);
+}
+
+export function canCancelOrderByPermission(quyen, loaiDatHang) {
+  if (!quyen) return false;
+  if (loaiDatHang === "NguyenLieu") return Boolean(quyen.huyNguyenLieu);
+  if (loaiDatHang === "PhuLieu") return Boolean(quyen.huyPhuLieu);
+  return Boolean(quyen.huyDon);
+}
+
+export function resolveAllowedLoaiDatHang(requestedLoai, quyen) {
+  if (!quyen) return requestedLoai;
+  const canCat = Boolean(quyen.datNguyenLieu);
+  const canMay = Boolean(quyen.datPhuLieu);
+  if (canCat && !canMay) return "NguyenLieu";
+  if (canMay && !canCat) return "PhuLieu";
+  return requestedLoai;
 }
 
 export async function getMaterialOrderPermissions() {

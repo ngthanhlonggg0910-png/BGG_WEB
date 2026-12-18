@@ -32,11 +32,14 @@ import MainLayout from "../../../layouts/MainLayout/MainLayout";
 import { getCurrentProfile } from "../../../shared/auth/session";
 import {
   calculateBomMaterial,
+  canCancelOrderByPermission,
+  canOrderTypeByPermission,
   cancelMaterialOrderFromLsx,
   createMaterialOrderFromLsx,
   getMaterialOrderPermissions,
   getProductionOrderDetail,
   NO_MATERIAL_ORDER_PERMISSION as NO_QUYEN,
+  resolveAllowedLoaiDatHang,
   toMaterialOrderPermissions as toQuyen,
 } from "../api/productionOrderAPI";
 
@@ -155,10 +158,14 @@ export default function ProductionOrderBookingPage() {
   const [loaiDatHang, setLoaiDatHang] = useState(initialType);
   // Người đặt / người hủy do server lấy từ token đăng nhập; ô này chỉ để hiển thị.
   const nguoiDat = defaultNguoiDat;
-  // null = đang kiểm tra; chỉ XÍ NGHIỆP MAY 1 / 2 và DEVELOPER được đặt / hủy đơn
+  // null = đang kiểm tra; DEVELOPER được cả hai, XN MAY 1 / 2 tách theo Module 04 (Khâu cắt) / Module 05 (Khâu may)
   const [quyen, setQuyen] = useState(null);
+  const coQuyenDatNguyenLieu = Boolean(quyen?.datNguyenLieu);
+  const coQuyenDatPhuLieu = Boolean(quyen?.datPhuLieu);
   const coQuyenDatHang = quyen ? quyen.datHang : null;
-  const coQuyenHuyDon = Boolean(quyen?.huyDon);
+  const coQuyenLoaiHienTai = quyen
+    ? canOrderTypeByPermission(quyen, loaiDatHang)
+    : false;
   const [ngayCanGiao, setNgayCanGiao] = useState(() =>
     dayjs().format("YYYY-MM-DD"),
   );
@@ -229,12 +236,34 @@ export default function ProductionOrderBookingPage() {
     }
   };
 
-  // Tải chi tiết LSX
+  // Tải chi tiết LSX (và lấy quyền trước khi tính BOM để tự ép đúng bộ phận Cắt/May)
   const loadLsxDetail = async () => {
     if (!lsxId) return;
     try {
       setLoading(true);
-      const res = await getProductionOrderDetail(lsxId);
+      const [res, permRes] = await Promise.all([
+        getProductionOrderDetail(lsxId),
+        quyen
+          ? Promise.resolve(null)
+          : getMaterialOrderPermissions().catch(() => null),
+      ]);
+      const resolvedQuyen = quyen
+        ? quyen
+        : permRes
+          ? toQuyen(permRes?.data)
+          : NO_QUYEN;
+      if (!quyen) {
+        setQuyen(resolvedQuyen);
+      }
+
+      const effectiveLoai = resolveAllowedLoaiDatHang(
+        loaiDatHang,
+        resolvedQuyen,
+      );
+      if (effectiveLoai !== loaiDatHang) {
+        setLoaiDatHang(effectiveLoai);
+      }
+
       const header = res?.data?.header || null;
       const chiTiet = Array.isArray(res?.data?.chiTiet) ? res.data.chiTiet : [];
       const orders = Array.isArray(res?.data?.donDatHangList)
@@ -273,7 +302,7 @@ export default function ProductionOrderBookingPage() {
         setGhiChuLot(initialLot);
       }
 
-      await runCalculateBom(mappedRows, loaiDatHang, initialLot);
+      await runCalculateBom(mappedRows, effectiveLoai, initialLot);
     } catch (err) {
       console.error("Lỗi tải chi tiết LSX:", err);
       message.error(err?.message || "Không thể tải thông tin Lệnh sản xuất");
@@ -286,16 +315,6 @@ export default function ProductionOrderBookingPage() {
     setNgayCanGiao(dayjs().format("YYYY-MM-DD"));
     loadLsxDetail();
   }, [lsxId]);
-
-  useEffect(() => {
-    let active = true;
-    getMaterialOrderPermissions()
-      .then((res) => active && setQuyen(toQuyen(res?.data)))
-      .catch(() => active && setQuyen(NO_QUYEN));
-    return () => {
-      active = false;
-    };
-  }, []);
 
   // Tự động tổng hợp Ghi chú Lot từ các dòng đã chọn (đồng bộ chuẩn Desktop: VC: ... | VL: ...)
   useEffect(() => {
@@ -320,9 +339,19 @@ export default function ProductionOrderBookingPage() {
     setGhiChuLot(lotParts.join(" | "));
   }, [sizeRows, lotEditedManually]);
 
-  // Đổi bộ phận đặt hàng (Nhà cắt / Nhà may / Tất cả NL & PL)
+  // Đổi bộ phận đặt hàng (Nhà cắt / Nhà may / Tất cả NL & PL) — chỉ cho phép chuyển sang bộ phận có quyền
   const handleSwitchLoaiDatHang = async (newLoai) => {
     if (newLoai === loaiDatHang) return;
+    if (quyen && quyen.datHang && !canOrderTypeByPermission(quyen, newLoai)) {
+      const targetName =
+        newLoai === "NguyenLieu"
+          ? "Nguyên liệu (Nhà Cắt)"
+          : newLoai === "PhuLieu"
+            ? "Phụ liệu (Nhà May)"
+            : "Cả hai kho";
+      message.warning(`Tài khoản của bạn không có quyền đặt ${targetName}.`);
+      return;
+    }
     setLoaiDatHang(newLoai);
     await runCalculateBom(sizeRows, newLoai, ghiChuLot);
   };
@@ -692,7 +721,17 @@ export default function ProductionOrderBookingPage() {
     if (submitting || calculating) return;
     if (!coQuyenDatHang) {
       message.warning(
-        "Chỉ tài khoản thuộc XÍ NGHIỆP MAY 1, XÍ NGHIỆP MAY 2 hoặc DEVELOPER mới được đặt hàng vật tư LSX.",
+        "Chỉ tài khoản thuộc XÍ NGHIỆP MAY 1 / 2 (có module Khâu cắt hoặc Khâu may) hoặc DEVELOPER mới được đặt hàng vật tư LSX.",
+      );
+      return;
+    }
+    if (!coQuyenLoaiHienTai) {
+      message.warning(
+        loaiDatHang === "NguyenLieu"
+          ? "Tài khoản của bạn không có quyền đặt Nguyên liệu (Nhà Cắt)."
+          : loaiDatHang === "PhuLieu"
+            ? "Tài khoản của bạn không có quyền đặt Phụ liệu (Nhà May)."
+            : "Tài khoản của bạn không có quyền đặt đồng thời cả hai kho.",
       );
       return;
     }
@@ -718,6 +757,16 @@ export default function ProductionOrderBookingPage() {
         isNguyenLieuItem(it.LoaiNPL) ? "NguyenLieu" : "PhuLieu",
       ),
     );
+    for (const kho of khoSapGui) {
+      if (!canOrderTypeByPermission(quyen, kho)) {
+        message.warning(
+          kho === "NguyenLieu"
+            ? "Tài khoản của bạn không có quyền đặt vật tư Nguyên liệu (Nhà Cắt)."
+            : "Tài khoản của bạn không có quyền đặt vật tư Phụ liệu (Nhà May).",
+        );
+        return;
+      }
+    }
     const donTrung = activeExistingOrders.filter((o) =>
       khoSapGui.has(o.LoaiDatHang),
     );
@@ -916,45 +965,57 @@ export default function ProductionOrderBookingPage() {
                     </div>
                   </div>
 
-                  {/* CHUYỂN ĐỔI NHÀ CẮT / NHÀ MAY / TẤT CẢ (ĐỒNG BỘ VỚI DESKTOP) */}
-                  <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 sm:shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleSwitchLoaiDatHang("NguyenLieu")}
-                      className={`flex min-h-[42px] touch-manipulation items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-extrabold transition sm:px-3 sm:text-sm ${
-                        isCat
-                          ? "bg-blue-600 text-white shadow-xs"
-                          : "text-slate-600 hover:text-slate-900"
-                      }`}
-                    >
-                      <Scissors size={14} className="shrink-0" />
-                      <span>Nhà cắt</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleSwitchLoaiDatHang("PhuLieu")}
-                      className={`flex min-h-[42px] touch-manipulation items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-extrabold transition sm:px-3 sm:text-sm ${
-                        isMay
-                          ? "bg-amber-600 text-white shadow-xs"
-                          : "text-slate-600 hover:text-slate-900"
-                      }`}
-                    >
-                      <Shirt size={14} className="shrink-0" />
-                      <span>Nhà may</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleSwitchLoaiDatHang("ALL")}
-                      className={`flex min-h-[42px] touch-manipulation items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-extrabold transition sm:px-3 sm:text-sm ${
-                        isAll
-                          ? "bg-slate-800 text-white shadow-xs"
-                          : "text-slate-600 hover:text-slate-900"
-                      }`}
-                    >
-                      <Layers size={14} className="shrink-0" />
-                      <span>Cả hai</span>
-                    </button>
-                  </div>
+                  {/* CHUYỂN ĐỔI NHÀ CẮT / NHÀ MAY / TẤT CẢ (KHÓA ĐÚNG BỘ PHẬN THEO QUYỀN TÀI KHOẢN) */}
+                  {coQuyenDatNguyenLieu && !coQuyenDatPhuLieu ? (
+                    <div className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-600 px-3.5 py-2 text-sm font-extrabold text-white shadow-xs sm:shrink-0">
+                      <Scissors size={15} className="shrink-0" />
+                      <span>Nhà cắt (Nguyên liệu)</span>
+                    </div>
+                  ) : coQuyenDatPhuLieu && !coQuyenDatNguyenLieu ? (
+                    <div className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-600 px-3.5 py-2 text-sm font-extrabold text-white shadow-xs sm:shrink-0">
+                      <Shirt size={15} className="shrink-0" />
+                      <span>Nhà may (Phụ liệu)</span>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 sm:shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleSwitchLoaiDatHang("NguyenLieu")}
+                        className={`flex min-h-[42px] touch-manipulation items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-extrabold transition sm:px-3 sm:text-sm ${
+                          isCat
+                            ? "bg-blue-600 text-white shadow-xs"
+                            : "text-slate-600 hover:text-slate-900"
+                        }`}
+                      >
+                        <Scissors size={14} className="shrink-0" />
+                        <span>Nhà cắt</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSwitchLoaiDatHang("PhuLieu")}
+                        className={`flex min-h-[42px] touch-manipulation items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-extrabold transition sm:px-3 sm:text-sm ${
+                          isMay
+                            ? "bg-amber-600 text-white shadow-xs"
+                            : "text-slate-600 hover:text-slate-900"
+                        }`}
+                      >
+                        <Shirt size={14} className="shrink-0" />
+                        <span>Nhà may</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSwitchLoaiDatHang("ALL")}
+                        className={`flex min-h-[42px] touch-manipulation items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-extrabold transition sm:px-3 sm:text-sm ${
+                          isAll
+                            ? "bg-slate-800 text-white shadow-xs"
+                            : "text-slate-600 hover:text-slate-900"
+                        }`}
+                      >
+                        <Layers size={14} className="shrink-0" />
+                        <span>Cả hai</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {/* THANH TÓM TẮT THÔNG TIN ĐƠN ĐẶT (CÓ THỂ THU GỌN/MỞ RỘNG TRÊN MOBILE ĐỂ TIẾT KIỆM DIỆN TÍCH) */}
@@ -1073,7 +1134,7 @@ export default function ProductionOrderBookingPage() {
                         />
                         {coQuyenDatHang === false && (
                           <p className="mt-1 text-sm font-semibold text-rose-600">
-                            Tài khoản không thuộc XÍ NGHIỆP MAY 1 / 2 hoặc DEVELOPER nên không được đặt hàng.
+                            Tài khoản chưa có quyền đặt hàng (cần thuộc XÍ NGHIỆP MAY 1 / 2 có module Khâu cắt hoặc Khâu may, hoặc DEVELOPER).
                           </p>
                         )}
                       </div>
@@ -2029,7 +2090,7 @@ export default function ProductionOrderBookingPage() {
                       <button
                         type="button"
                         onClick={handleSubmitOrder}
-                        disabled={!coQuyenDatHang || submitting || calculating || bomDirty || selectedSizeCount === 0 || checkedBomItems.length === 0}
+                        disabled={!coQuyenLoaiHienTai || submitting || calculating || bomDirty || selectedSizeCount === 0 || checkedBomItems.length === 0}
                         className={`flex min-h-[48px] flex-1 touch-manipulation items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-extrabold text-white shadow-md transition active:scale-[0.99] disabled:opacity-50 sm:flex-initial sm:text-base ${
                           isCat
                             ? "bg-blue-600 hover:bg-blue-700"
@@ -2134,7 +2195,8 @@ export default function ProductionOrderBookingPage() {
                       Ngày đặt: {dayjs(order.NgayDat).format("DD/MM/YYYY HH:mm")}
                     </p>
                   )}
-                  {coQuyenHuyDon && canCancelOrder(order) && (
+                  {canCancelOrderByPermission(quyen, order.LoaiDatHang) &&
+                    canCancelOrder(order) && (
                     <button
                       type="button"
                       disabled={cancellingId === order.DonDatHangId}

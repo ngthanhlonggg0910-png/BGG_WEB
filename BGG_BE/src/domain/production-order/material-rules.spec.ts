@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  CUTTING_MODULE_ID,
+  SEWING_MODULE_ID,
   buildMaterialDisplay,
   classifyLoaiKho,
+  hasKhoPermission,
   matchesColor,
   matchesSize,
+  resolveQuyenDatHangLSX,
 } from './material-rules.js';
 
 describe('classifyLoaiKho', () => {
@@ -72,6 +76,76 @@ describe('buildMaterialDisplay', () => {
     expect(
       buildMaterialDisplay({ Item: 'ITM1', MaMau: '01', MaChungLoai: 'N.VAI', DienGiai: 'Vải chính', Size: 'M' }),
     ).toEqual({ maVatTu: 'ITM1 (01)', tenVatTu: 'N.VAI - Vải chính [Cỡ: M]' });
+  });
+});
+
+describe('resolveQuyenDatHangLSX', () => {
+  it('grants cutting-only permissions when XÍ NGHIỆP MAY 1 has module 4', () => {
+    const perms = resolveQuyenDatHangLSX(['XÍ NGHIỆP MAY 1'], [CUTTING_MODULE_ID]);
+    expect(perms).toEqual({
+      datHang: true,
+      huyDon: true,
+      datNguyenLieu: true,
+      datPhuLieu: false,
+      huyNguyenLieu: true,
+      huyPhuLieu: false,
+    });
+    expect(hasKhoPermission(perms, 'datHang', 'NguyenLieu')).toBe(true);
+    expect(hasKhoPermission(perms, 'datHang', 'PhuLieu')).toBe(false);
+    expect(hasKhoPermission(perms, 'huyDon', 'NguyenLieu')).toBe(true);
+    expect(hasKhoPermission(perms, 'huyDon', 'PhuLieu')).toBe(false);
+  });
+
+  it('grants sewing-only permissions when XÍ NGHIỆP MAY 1 has module 5', () => {
+    const perms = resolveQuyenDatHangLSX(['XÍ NGHIỆP MAY 1'], [SEWING_MODULE_ID]);
+    expect(perms).toEqual({
+      datHang: true,
+      huyDon: true,
+      datNguyenLieu: false,
+      datPhuLieu: true,
+      huyNguyenLieu: false,
+      huyPhuLieu: true,
+    });
+    expect(hasKhoPermission(perms, 'datHang', 'NguyenLieu')).toBe(false);
+    expect(hasKhoPermission(perms, 'datHang', 'PhuLieu')).toBe(true);
+  });
+
+  it('grants both permissions when XÍ NGHIỆP MAY 2 has modules 4 and 5', () => {
+    const perms = resolveQuyenDatHangLSX(['xi nghiep may 2'], [CUTTING_MODULE_ID, SEWING_MODULE_ID]);
+    expect(perms).toEqual({
+      datHang: true,
+      huyDon: true,
+      datNguyenLieu: true,
+      datPhuLieu: true,
+      huyNguyenLieu: true,
+      huyPhuLieu: true,
+    });
+  });
+
+  it('denies XÍ NGHIỆP MAY 1 without module 4 or 5', () => {
+    const perms = resolveQuyenDatHangLSX(['XÍ NGHIỆP MAY 1'], [6, 13]);
+    expect(perms.datHang).toBe(false);
+    expect(perms.huyDon).toBe(false);
+    expect(perms.datNguyenLieu).toBe(false);
+    expect(perms.datPhuLieu).toBe(false);
+  });
+
+  it('grants full permissions to DEVELOPER regardless of modules', () => {
+    const perms = resolveQuyenDatHangLSX(['DEVELOPER'], [1, 2, 6]);
+    expect(perms).toEqual({
+      datHang: true,
+      huyDon: true,
+      datNguyenLieu: true,
+      datPhuLieu: true,
+      huyNguyenLieu: true,
+      huyPhuLieu: true,
+    });
+  });
+
+  it('denies non-factory departments even with module 4 or 5', () => {
+    const perms = resolveQuyenDatHangLSX(['TỔ KHO CÔNG TY'], [CUTTING_MODULE_ID, SEWING_MODULE_ID]);
+    expect(perms.datHang).toBe(false);
+    expect(perms.huyDon).toBe(false);
   });
 });
 
