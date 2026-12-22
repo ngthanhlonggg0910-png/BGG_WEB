@@ -1,29 +1,28 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { PackageSearch, Search, X } from "lucide-react";
+import { PackageSearch, ScanBarcode, Search, X } from "lucide-react";
 
-import {
-  getCayVaiTheoPhieuKiem,
-  themCayTaiPhieu,
-} from "../api/fabric-inspections.api";
+import { getCayVaiTheoPhieuKiem } from "../api/fabric-inspections.api";
 
 import { FabricRollCard } from "../components/FabricRollCard";
 import MainLayout from "../../../layouts/MainLayout/MainLayout";
 import { getCurrentUser } from "../../../shared/auth/session";
-import {
-  showErrorToast,
-  showSuccessToast,
-} from "../../../shared/components/ui/CustomToast";
 
-export default function FabricInspectionRollList({ onScan, onRollAction }) {
+export default function FabricInspectionRollList({ onRollAction }) {
   const { pkvId } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const user = getCurrentUser();
+  const TKId = user?.data?.TKId;
+
+  const scannedMaCay = String(location.state?.scannedMaCay || "").trim();
 
   const [rolls, setRolls] = useState([]);
   const [keyword, setKeyword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     setLoading(true);
     try {
       if (!pkvId) throw new Error("Không tìm thấy PKVId");
@@ -40,65 +39,96 @@ export default function FabricInspectionRollList({ onScan, onRollAction }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [pkvId]);
 
   useEffect(() => {
     fetchData();
-  }, [pkvId]);
+  }, [fetchData]);
+
+  const handleScanNextRoll = useCallback(() => {
+    navigate("/picking-order-scan?scanType=ADD_ROLL_TO_INSPECTION", {
+      state: {
+        scanType: "ADD_ROLL_TO_INSPECTION",
+        TKId: TKId,
+        PKVId: pkvId,
+      },
+    });
+  }, [navigate, TKId, pkvId]);
 
   const filteredRolls = useMemo(() => {
     const search = keyword.trim().toLocaleLowerCase("vi-VN");
-    if (!search) return rolls;
-    return rolls.filter((item) =>
-      [
-        item.MaCayVai,
-        item.MaHang,
-        item.Mua,
-        item.SoRoll,
-        item.Lot,
-        item.TenNPL,
-        item.SoLuongChungTu,
-        item.KhoVaiTenTem,
-        item.KhoVaiThucTe,
-        item.SoLuongThucTe,
-        item.DiemTrungBinh,
-        item.GhiChu,
-        item.HuongXuLy,
-        item.TenNguoiTao,
-        item.SoCay,
-      ].some((value) =>
-        String(value ?? "")
-          .toLocaleLowerCase("vi-VN")
-          .includes(search),
-      ),
-    );
-  }, [keyword, rolls]);
+    const matched = !search
+      ? rolls
+      : rolls.filter((item) =>
+          [
+            item.MaCayVai,
+            item.MaHang,
+            item.Mua,
+            item.SoRoll,
+            item.Lot,
+            item.TenNPL,
+            item.SoLuongChungTu,
+            item.KhoVaiTenTem,
+            item.KhoVaiThucTe,
+            item.SoLuongThucTe,
+            item.DiemTrungBinh,
+            item.GhiChu,
+            item.HuongXuLy,
+            item.TenNguoiTao,
+            item.SoCay,
+          ].some((value) =>
+            String(value ?? "")
+              .toLocaleLowerCase("vi-VN")
+              .includes(search),
+          ),
+        );
+
+    // Đưa cây vừa quét lên đầu danh sách để kiểm lỗi ngay không phải kéo tìm
+    if (!scannedMaCay) return matched;
+    const targetLower = scannedMaCay.toLowerCase();
+    return [...matched].sort((a, b) => {
+      const aMatch = String(a?.MaCayVai || "").trim().toLowerCase() === targetLower ? 0 : 1;
+      const bMatch = String(b?.MaCayVai || "").trim().toLowerCase() === targetLower ? 0 : 1;
+      return aMatch - bMatch;
+    });
+  }, [keyword, rolls, scannedMaCay]);
 
   return (
     <MainLayout screenTitle={`Chi tiết phiếu kiểm vải ${pkvId}`}>
       <main className="mx-auto w-full max-w-[1300px] px-4 py-5 sm:px-6 sm:py-7 md:px-8">
         <section aria-label="Danh sách cây vải" className="space-y-5">
-          <div className=" flex h-14 items-center gap-3 rounded-xl border border-egmf-primary-border-soft bg-egmf-surface-subtle px-4 transition-colors focus-within:border-egmf-primary focus-within:ring-[3px] focus-within:ring-egmf-primary/10">
-            <Search size={21} className="shrink-0 text-egmf-primary" />
-            <input
-              type="search"
-              value={keyword}
-              onChange={(event) => setKeyword(event.target.value)}
-              placeholder="Tìm mã cây, mã hàng, LOT..."
-              aria-label="Tìm kiếm cây vải"
-              autoComplete="off"
-              className="h-full min-w-0 flex-1 bg-transparent text-[16px] font-medium text-egmf-ink outline-none placeholder:text-egmf-placeholder [&::-webkit-search-cancel-button]:hidden"
-            />
-            {keyword && (
-              <button
-                type="button"
-                onClick={() => setKeyword("")}
-                aria-label="Xóa từ khóa tìm kiếm"
-                className="grid size-9 shrink-0 place-items-center rounded-full bg-egmf-primary-soft text-egmf-primary transition-colors hover:bg-egmf-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-egmf-primary"
-              >
-                <X size={19} />
-              </button>
-            )}
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            <div className="flex h-14 min-w-0 flex-1 items-center gap-3 rounded-xl border border-egmf-primary-border-soft bg-egmf-surface-subtle px-4 transition-colors focus-within:border-egmf-primary focus-within:ring-[3px] focus-within:ring-egmf-primary/10">
+              <Search size={21} className="shrink-0 text-egmf-primary" />
+              <input
+                type="search"
+                value={keyword}
+                onChange={(event) => setKeyword(event.target.value)}
+                placeholder="Tìm mã cây, mã hàng, LOT..."
+                aria-label="Tìm kiếm cây vải"
+                autoComplete="off"
+                className="h-full min-w-0 flex-1 bg-transparent text-[16px] font-medium text-egmf-ink outline-none placeholder:text-egmf-placeholder [&::-webkit-search-cancel-button]:hidden"
+              />
+              {keyword && (
+                <button
+                  type="button"
+                  onClick={() => setKeyword("")}
+                  aria-label="Xóa từ khóa tìm kiếm"
+                  className="grid size-9 shrink-0 place-items-center rounded-full bg-egmf-primary-soft text-egmf-primary transition-colors hover:bg-egmf-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-egmf-primary"
+                >
+                  <X size={19} />
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleScanNextRoll}
+              className="inline-flex min-h-14 shrink-0 touch-manipulation items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-[15px] font-extrabold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98]"
+            >
+              <ScanBarcode size={20} strokeWidth={2.3} />
+              <span>Quét thêm cây</span>
+            </button>
           </div>
 
           {!loading && filteredRolls.length > 0 && (
@@ -122,13 +152,22 @@ export default function FabricInspectionRollList({ onScan, onRollAction }) {
           ) : (
             <div className="grid gap-4 lg:grid-cols-2">
               {filteredRolls.map((item, index) => {
+                const isRecentlyScanned =
+                  Boolean(scannedMaCay) &&
+                  String(item?.MaCayVai || "").trim().toLowerCase() ===
+                    scannedMaCay.toLowerCase();
                 return (
                   <FabricRollCard
-                    key={item?.MaCayVai}
+                    key={item?.CTId ?? item?.MaCayVai ?? index}
                     item={item}
                     index={index}
+                    defaultExpanded={
+                      isRecentlyScanned || filteredRolls.length === 1
+                    }
+                    isRecentlyScanned={isRecentlyScanned}
                     onAction={(action, roll) => onRollAction?.(action, roll)}
                     onReload={fetchData}
+                    onScanNextRoll={handleScanNextRoll}
                   />
                 );
               })}

@@ -4,6 +4,7 @@ import {
   ClipboardList,
   Layers3,
   Package,
+  Plus,
   Ruler,
   X,
   Trash2,
@@ -17,7 +18,6 @@ import { ROLL_ACTIONS, ACTION_STYLES } from "../data/rollActions";
 
 //API
 import {
-  themLoiCay,
   doKho,
   loadKetQuaDoKho,
   capNhatGhiChuHuongXuLyCayVai,
@@ -33,8 +33,8 @@ import {
   showErrorToast,
 } from "../../../shared/components/ui/CustomToast";
 
-//FORM THÊM LỖI
-import AddDefectForm from "./AddFabricDefectForm";
+//FORM THÊM LỖI NHANH (1 CHẠM - NHIỀU LỖI - XÁC NHẬN & QUÉT CÂY KHÁC)
+import QuickFabricDefectModal from "./QuickFabricDefectModal";
 //FORM ĐO KHỔ
 import FabricWidthForm from "./FabricWidthForm";
 //CẬP NHẬT
@@ -43,7 +43,14 @@ import FabricNoteForm from "./FabricNoteForm";
 import CompleteFabricRollForm from "./CompleteFabricRollForm";
 import { getCurrentUser } from "../../../shared/auth/session";
 
-export function FabricRollCard({ item, index, onReload }) {
+export function FabricRollCard({
+  item,
+  index,
+  onReload,
+  onScanNextRoll,
+  defaultExpanded = false,
+  isRecentlyScanned = false,
+}) {
   const user = getCurrentUser();
 
   const initialFormData = {
@@ -95,13 +102,20 @@ export function FabricRollCard({ item, index, onReload }) {
   };
 
   const [open, setOpen] = useState(false);
+  const [quickDefectOpen, setQuickDefectOpen] = useState(false);
   const [selectedAction, setSelectedAction] = useState(null);
   const [formData, setFormData] = useState(initialFormData);
   const [isDefectListOpen, setIsDefectListOpen] = useState(false);
   const [defects, setDefects] = useState([]);
   const [defectsLoading, setDefectsLoading] = useState(false);
   const [defectsError, setDefectsError] = useState("");
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(Boolean(defaultExpanded));
+
+  useEffect(() => {
+    if (defaultExpanded) {
+      setIsExpanded(true);
+    }
+  }, [defaultExpanded]);
 
   if (!item) return null;
 
@@ -169,6 +183,11 @@ export function FabricRollCard({ item, index, onReload }) {
   };
 
   const handleActionClick = async (action) => {
+    if (action.key === "add-defect") {
+      setQuickDefectOpen(true);
+      return;
+    }
+
     setSelectedAction(action);
 
     const data = initialFormData[action.key];
@@ -188,27 +207,6 @@ export function FabricRollCard({ item, index, onReload }) {
       let response;
 
       switch (selectedAction?.key) {
-        case "add-defect":
-          let {
-            CTId,
-            MaLoi,
-            TenLoi,
-            SoDiem,
-            SoLoi,
-            TongDiem,
-            SoDiemTrungBinh,
-          } = formData;
-
-          response = await themLoiCay(
-            CTId,
-            MaLoi,
-            TenLoi,
-            SoDiem,
-            SoLoi,
-            TongDiem,
-            SoDiemTrungBinh,
-          );
-          break;
         case "measure":
           for (const item of Object.values(formData)) {
             response = await doKho(
@@ -275,21 +273,37 @@ export function FabricRollCard({ item, index, onReload }) {
 
   return (
     <>
-      <article className="w-full overflow-hidden rounded-egmf-large border border-egmf-border bg-white shadow-egmf-card transition-shadow duration-200 hover:shadow-[0_10px_24px_rgba(37,99,235,0.09)]">
-        <header>
+      <article
+        className={`w-full overflow-hidden rounded-egmf-large border bg-white shadow-egmf-card transition-shadow duration-200 hover:shadow-[0_10px_24px_rgba(37,99,235,0.09)] ${
+          isRecentlyScanned
+            ? "border-egmf-primary ring-2 ring-egmf-primary/20"
+            : "border-egmf-border"
+        }`}
+      >
+        <header className="flex items-center gap-2 px-3.5 py-3 sm:px-5 sm:py-3.5">
           <button
             type="button"
             onClick={() => setIsExpanded((current) => !current)}
             aria-expanded={isExpanded}
             aria-controls={`fabric-roll-details-${item.CTId ?? index}`}
-            className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-egmf-primary-tint focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-egmf-primary/15 sm:px-5"
+            className="flex min-w-0 flex-1 items-center gap-3 rounded-xl py-0.5 text-left transition-colors hover:bg-egmf-primary-tint/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-egmf-primary/15"
           >
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-egmf-primary-soft text-egmf-primary">
               <Layers3 size={21} strokeWidth={2.1} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[12px] font-bold uppercase tracking-[0.1em] text-egmf-muted-soft">
-                Cây vải #{index + 1}
+              <span className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-egmf-muted-soft">
+                  Cây #{index + 1}
+                </span>
+                {isRecentlyScanned && (
+                  <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-700">
+                    Vừa quét
+                  </span>
+                )}
+                <span className="rounded-md bg-egmf-primary-soft px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums text-egmf-primary-strong">
+                  {Number(item.TongDiem ?? 0)} đ
+                </span>
               </span>
               <span className="mt-0.5 block truncate text-lg font-extrabold leading-tight text-egmf-ink sm:text-xl">
                 {item.MaCayVai === null ||
@@ -298,18 +312,28 @@ export function FabricRollCard({ item, index, onReload }) {
                   ? "—"
                   : String(item.MaCayVai)}
               </span>
-              <span className="mt-1 block truncate text-[13px] font-medium text-egmf-muted">
+              <span className="mt-0.5 block truncate text-[13px] font-medium text-egmf-muted">
                 {item.MaHang ? String(item.MaHang) : "Chưa có mã hàng"}
-                {item.Mua ? ` · ${String(item.Mua)}` : ""}
+                {item.Lot ? ` · LOT ${String(item.Lot)}` : ""}
               </span>
             </span>
             <ChevronDown
-              size={22}
+              size={20}
               strokeWidth={2.4}
               className={`shrink-0 text-egmf-muted transition-transform duration-200 ${
                 isExpanded ? "rotate-180" : ""
               }`}
             />
+          </button>
+
+          {/* Nút 1 chạm mở ngay bảng ghi lỗi nhanh không cần mở rộng thẻ */}
+          <button
+            type="button"
+            onClick={() => setQuickDefectOpen(true)}
+            className="inline-flex min-h-11 shrink-0 touch-manipulation items-center justify-center gap-1.5 rounded-xl bg-egmf-primary px-3 text-xs font-extrabold text-white shadow-egmf-primary-compact transition hover:bg-egmf-primary-strong active:scale-95 sm:px-3.5 sm:text-sm"
+          >
+            <Plus size={16} strokeWidth={2.7} />
+            <span>Kiểm lỗi</span>
           </button>
         </header>
 
@@ -760,9 +784,6 @@ export function FabricRollCard({ item, index, onReload }) {
             "!m-0 !h-14 !flex-1 !rounded-xl !border-egmf-border !px-4 !text-[15px] !font-bold !text-egmf-ink-secondary hover:!border-egmf-primary hover:!text-egmf-primary",
         }}
       >
-        {selectedAction?.key === "add-defect" && (
-          <AddDefectForm formData={formData} setFormData={setFormData} />
-        )}
         {selectedAction?.key === "measure" && (
           <FabricWidthForm formData={formData} setFormData={setFormData} />
         )}
@@ -818,6 +839,19 @@ export function FabricRollCard({ item, index, onReload }) {
           </div>
         )}
       </Modal>
+
+      <QuickFabricDefectModal
+        open={quickDefectOpen}
+        item={item}
+        onClose={() => setQuickDefectOpen(false)}
+        onSaved={async () => {
+          if (isDefectListOpen) {
+            await loadDefects();
+          }
+          await onReload?.();
+        }}
+        onScanNextRoll={onScanNextRoll}
+      />
     </>
   );
 }

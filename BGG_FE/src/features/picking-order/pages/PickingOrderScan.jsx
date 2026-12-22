@@ -94,7 +94,9 @@ export default function PickingOrderScan() {
         showSuccessToast(response.message);
 
         // Chuyển đến phiếu kiểm vải
-        navigate(`/fabric-inspection/${response.data.PKVID}/rolls`);
+        navigate(`/fabric-inspection/${response.data.PKVID}/rolls`, {
+          state: { scannedMaCay: code },
+        });
       } catch (error) {
         showErrorToast(
           error.response?.data?.message ||
@@ -115,7 +117,9 @@ export default function PickingOrderScan() {
 
         if (response.success && response.data?.ThanhCong === 1) {
           showSuccessToast(response.data.ThongBao);
-          navigate(`/fabric-inspection/${PKVId}/rolls`);
+          navigate(`/fabric-inspection/${PKVId}/rolls`, {
+            state: { scannedMaCay: code },
+          });
         } else {
           showErrorToast(response.message);
         }

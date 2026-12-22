@@ -110,7 +110,7 @@ export default function FabricInspectionList() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => fetchData}
+                  onClick={fetchData}
                   disabled={loading}
                   className="inline-flex min-h-14 items-center justify-center gap-2 rounded-xl border border-egmf-primary-border bg-white px-4 text-[15px] font-bold text-egmf-primary transition-colors hover:border-egmf-primary hover:bg-egmf-primary-hover-soft focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-egmf-primary/15 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:px-5"
                 >
