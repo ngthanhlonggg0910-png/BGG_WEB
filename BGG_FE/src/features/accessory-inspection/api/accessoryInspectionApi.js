@@ -68,9 +68,14 @@ export async function khaiBaoLoiPhuLieu(payload) {
   return request;
 }
 
-export async function layDanhSachLoiKhaiBao() {
+export async function layDanhSachLoiKhaiBao(ctpgdId) {
+  const id = Number(ctpgdId);
+  const query =
+    Number.isSafeInteger(id) && id > 0
+      ? `?ctpgdId=${encodeURIComponent(id)}`
+      : "";
   return getJson(
-    `/api/material-inspection/WH_ChiTietPhieuGiamDinh_KiemPhuLieu`,
+    `/api/material-inspection/WH_ChiTietPhieuGiamDinh_KiemPhuLieu${query}`,
   );
 }
 

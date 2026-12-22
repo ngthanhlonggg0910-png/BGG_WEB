@@ -14,28 +14,50 @@ export class MaterialInspectionRepository implements IMaterialInspectionReposito
   async getAccessoryDefects(): Promise<MaterialAccessoryDefect[]> {
     const pool = await this.databaseService.getPool();
     const result = await pool.request().query(`
-      SELECT MaLoi, TenLoi
-      FROM lib_DSLoi_PhuLieu
+      SELECT
+        MaLoi,
+        TenLoi,
+        TenLoiEN,
+        CAST(ISNULL(Nhe, 0) AS BIT) AS Nhe,
+        CAST(ISNULL(Nang, 0) AS BIT) AS Nang,
+        CAST(ISNULL(NghiemTrong, 0) AS BIT) AS NghiemTrong
+      FROM dbo.Lib_DSLoi_PhuLieu
+      WHERE ISNULL(IsActive, 1) = 1
+      ORDER BY MaLoi ASC
     `);
 
     return result.recordset;
   }
 
-  async getDeclaredAccessoryDefects(): Promise<
-    MaterialInspectionAccessoryDefect[]
-  > {
+  async getDeclaredAccessoryDefects(
+    ctpgdId?: number,
+  ): Promise<MaterialInspectionAccessoryDefect[]> {
     const pool = await this.databaseService.getPool();
-    const result = await pool.request().query(`
+    const request = pool.request();
+    const hasFilter =
+      ctpgdId !== undefined && Number.isSafeInteger(ctpgdId) && ctpgdId > 0;
+
+    if (hasFilter) {
+      request.input('CTPGDId', sql.BigInt, ctpgdId);
+    }
+
+    const result = await request.query(`
       SELECT
         b.Id,
         b.CTPGDId,
-        a.MaLoi,
-        a.TenLoi,
+        b.MaLoi,
+        ISNULL(a.TenLoi, b.MaLoi) AS TenLoi,
+        a.TenLoiEN,
+        CAST(ISNULL(a.Nhe, 0) AS BIT) AS Nhe,
+        CAST(ISNULL(a.Nang, 0) AS BIT) AS Nang,
+        CAST(ISNULL(a.NghiemTrong, 0) AS BIT) AS NghiemTrong,
         b.SoLuongLoi,
         b.TenNguoiTao,
         b.ThoiGian
-      FROM Lib_DSLoi_PhuLieu a
-      JOIN WH_ChiTietPhieuGiamDinh_KiemPhuLieu b ON a.MaLoi = b.MaLoi
+      FROM dbo.WH_ChiTietPhieuGiamDinh_KiemPhuLieu b
+      LEFT JOIN dbo.Lib_DSLoi_PhuLieu a ON a.MaLoi = b.MaLoi
+      ${hasFilter ? 'WHERE b.CTPGDId = @CTPGDId' : ''}
+      ORDER BY b.ThoiGian DESC, b.Id DESC
     `);
 
     return result.recordset;

@@ -1,4 +1,4 @@
-import { IsIn, IsInt, IsString, isIn } from 'class-validator';
+import { IsString } from 'class-validator';
 
 export class MaterialAccessoryDefect {
   @IsString()
@@ -6,6 +6,11 @@ export class MaterialAccessoryDefect {
 
   @IsString()
   TenLoi: string;
+
+  TenLoiEN?: string | null;
+  Nhe?: boolean;
+  Nang?: boolean;
+  NghiemTrong?: boolean;
 }
 
 export class MaterialInspectionAccessoryDefect {
@@ -13,6 +18,10 @@ export class MaterialInspectionAccessoryDefect {
   CTPGDId: number;
   MaLoi: string;
   TenLoi: string;
+  TenLoiEN?: string | null;
+  Nhe?: boolean;
+  Nang?: boolean;
+  NghiemTrong?: boolean;
   SoLuongLoi: number;
   TenNguoiTao: string;
   ThoiGian: Date;

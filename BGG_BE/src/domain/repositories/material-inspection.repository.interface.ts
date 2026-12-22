@@ -6,7 +6,9 @@ import type {
 export interface IMaterialInspectionRepository {
   getAccessoryDefects(): Promise<MaterialAccessoryDefect[]>;
 
-  getDeclaredAccessoryDefects(): Promise<MaterialInspectionAccessoryDefect[]>;
+  getDeclaredAccessoryDefects(
+    ctpgdId?: number,
+  ): Promise<MaterialInspectionAccessoryDefect[]>;
 
   deleteDeclaredAccessoryDefect(id: number): Promise<number>;
 

@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
   ListChecks,
   PackageSearch,
+  Search,
   X,
 } from "lucide-react";
 import MainLayout from "../../../layouts/MainLayout/MainLayout";
@@ -30,6 +31,37 @@ const PROCESSING_ACTIONS = {
   WAITING: { apiValue: "ChoXuLy", label: "Chờ xử lý", isPass: false },
   PASS: { apiValue: "Pass", label: "Pass", isPass: true },
 };
+
+function getDefectSeverityText(defect) {
+  const levels = [];
+  if (defect?.NghiemTrong) levels.push("Nghiêm trọng");
+  if (defect?.Nang) levels.push("Nặng");
+  if (defect?.Nhe) levels.push("Nhẹ");
+  return levels.join(" / ");
+}
+
+function getDefectSeverityChips(defect) {
+  const chips = [];
+  if (defect?.NghiemTrong) {
+    chips.push({
+      label: "Nghiêm trọng",
+      className: "border-red-200 bg-red-50 text-red-700",
+    });
+  }
+  if (defect?.Nang) {
+    chips.push({
+      label: "Nặng",
+      className: "border-orange-200 bg-orange-50 text-orange-700",
+    });
+  }
+  if (defect?.Nhe) {
+    chips.push({
+      label: "Nhẹ",
+      className: "border-amber-200 bg-amber-50 text-amber-700",
+    });
+  }
+  return chips;
+}
 
 function getInspectionRateSelection(selectedRate, customPercentage) {
   switch (selectedRate) {
@@ -74,6 +106,7 @@ export default function AccessoryQualityInspectionPage() {
   const [isLoadingDefects, setIsLoadingDefects] = useState(false);
   const [pendingDefectCode, setPendingDefectCode] = useState("");
   const [pendingDefectQuantity, setPendingDefectQuantity] = useState("");
+  const [defectSearchKeyword, setDefectSearchKeyword] = useState("");
   const [isSavingDefect, setIsSavingDefect] = useState(false);
   const defectRequestInFlightRef = useRef(false);
   const [processingAction, setProcessingAction] = useState(null);
@@ -114,12 +147,14 @@ export default function AccessoryQualityInspectionPage() {
 
   const fetchDsLoiKhaiBao = async () => {
     try {
-      const response = await layDanhSachLoiKhaiBao();
+      const currentCtpgdId = Number(materialInfo.idCTPGD);
+      const response = await layDanhSachLoiKhaiBao(
+        currentCtpgdId > 0 ? currentCtpgdId : undefined,
+      );
       if (!response.success) {
         return;
       }
       const allDefects = Array.isArray(response.data) ? response.data : [];
-      const currentCtpgdId = Number(materialInfo.idCTPGD);
       setDsKhaiBaoLoi(
         currentCtpgdId > 0
           ? allDefects.filter((d) => Number(d.CTPGDId) === currentCtpgdId)
@@ -132,7 +167,34 @@ export default function AccessoryQualityInspectionPage() {
 
   useEffect(() => {
     fetchDsLoiKhaiBao();
-  }, []);
+  }, [materialInfo.idCTPGD]);
+
+  const totalDeclaredDefectQty = useMemo(
+    () =>
+      dsKhaiBaoLoi.reduce(
+        (sum, item) => sum + (Number(item?.SoLuongLoi) || 0),
+        0,
+      ),
+    [dsKhaiBaoLoi],
+  );
+
+  const filteredDefectOptions = useMemo(() => {
+    const keyword = defectSearchKeyword.trim().toLowerCase();
+    if (!keyword) return defectOptions;
+    return defectOptions.filter((defect) =>
+      [defect.MaLoi, defect.TenLoi, defect.TenLoiEN]
+        .filter(Boolean)
+        .some((val) => String(val).toLowerCase().includes(keyword)),
+    );
+  }, [defectOptions, defectSearchKeyword]);
+
+  const selectedDefectOption = useMemo(
+    () =>
+      defectOptions.find(
+        (defect) => String(defect.MaLoi) === pendingDefectCode,
+      ) || null,
+    [defectOptions, pendingDefectCode],
+  );
 
   const handleSelectRate = () => {
     const isCustomAqlRate =
@@ -202,6 +264,7 @@ export default function AccessoryQualityInspectionPage() {
     setIsDefectModalOpen(true);
     setPendingDefectCode("");
     setPendingDefectQuantity("");
+    setDefectSearchKeyword("");
     setIsLoadingDefects(true);
 
     try {
@@ -226,6 +289,7 @@ export default function AccessoryQualityInspectionPage() {
     setIsDefectModalOpen(false);
     setPendingDefectCode("");
     setPendingDefectQuantity("");
+    setDefectSearchKeyword("");
   };
 
   //Khai báo lỗi
@@ -465,9 +529,19 @@ export default function AccessoryQualityInspectionPage() {
                   Các lỗi được khai báo trong quá trình kiểm tra.
                 </p>
               </div>
-              <span className="rounded-full bg-egmf-primary-soft px-2.5 py-1 text-xs font-bold text-egmf-primary">
-                {dsKhaiBaoLoi.length} lỗi
-              </span>
+              <div className="flex flex-wrap items-center justify-end gap-1.5">
+                <span className="rounded-full bg-egmf-primary-soft px-2.5 py-1 text-xs font-bold text-egmf-primary">
+                  {dsKhaiBaoLoi.length} lỗi
+                </span>
+                {totalDeclaredDefectQty > 0 && (
+                  <span className="rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-extrabold text-red-700">
+                    Tổng SL:{" "}
+                    {totalDeclaredDefectQty.toLocaleString("vi-VN", {
+                      maximumFractionDigits: 4,
+                    })}
+                  </span>
+                )}
+              </div>
             </div>
 
             {dsKhaiBaoLoi.length === 0 ? (
@@ -644,6 +718,42 @@ export default function AccessoryQualityInspectionPage() {
               <div className="space-y-4 p-5">
                 <div>
                   <label
+                    htmlFor="accessory-defect-search"
+                    className="block text-xs font-bold uppercase tracking-wide text-egmf-ink-secondary"
+                  >
+                    Tìm nhanh lỗi
+                  </label>
+                  <div className="relative mt-2">
+                    <Search
+                      size={16}
+                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-egmf-muted"
+                    />
+                    <input
+                      id="accessory-defect-search"
+                      type="text"
+                      value={defectSearchKeyword}
+                      onChange={(event) =>
+                        setDefectSearchKeyword(event.target.value)
+                      }
+                      disabled={isLoadingDefects}
+                      placeholder="Nhập mã lỗi hoặc tên lỗi..."
+                      className="h-11 w-full rounded-xl border border-egmf-border bg-white pl-9 pr-9 text-sm font-medium text-egmf-ink outline-none transition placeholder:font-normal placeholder:text-egmf-placeholder focus:border-egmf-primary focus:ring-4 focus:ring-egmf-primary/15 disabled:bg-egmf-surface-subtle"
+                    />
+                    {defectSearchKeyword && (
+                      <button
+                        type="button"
+                        onClick={() => setDefectSearchKeyword("")}
+                        aria-label="Xóa từ khóa tìm lỗi"
+                        className="absolute right-2.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full text-egmf-muted hover:bg-egmf-surface-subtle hover:text-egmf-ink"
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <label
                     htmlFor="accessory-defect"
                     className="block text-xs font-bold uppercase tracking-wide text-egmf-ink-secondary"
                   >
@@ -661,14 +771,39 @@ export default function AccessoryQualityInspectionPage() {
                     <option value="">
                       {isLoadingDefects
                         ? "Đang tải danh sách lỗi..."
-                        : "Chọn lỗi phụ liệu"}
+                        : filteredDefectOptions.length === 0
+                          ? "Không tìm thấy lỗi phù hợp"
+                          : "Chọn lỗi phụ liệu"}
                     </option>
-                    {defectOptions.map((defect) => (
-                      <option key={defect.MaLoi} value={String(defect.MaLoi)}>
-                        {`${defect.MaLoi} - ${defect.TenLoi}`}
-                      </option>
-                    ))}
+                    {filteredDefectOptions.map((defect) => {
+                      const severity = getDefectSeverityText(defect);
+                      return (
+                        <option key={defect.MaLoi} value={String(defect.MaLoi)}>
+                          {`${defect.MaLoi} - ${defect.TenLoi}${severity ? ` (${severity})` : ""}`}
+                        </option>
+                      );
+                    })}
                   </select>
+
+                  {selectedDefectOption && (
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      {getDefectSeverityChips(selectedDefectOption).map(
+                        (chip) => (
+                          <span
+                            key={chip.label}
+                            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-extrabold ${chip.className}`}
+                          >
+                            Mức độ: {chip.label}
+                          </span>
+                        ),
+                      )}
+                      {selectedDefectOption.TenLoiEN && (
+                        <span className="text-xs font-medium text-egmf-muted">
+                          ({selectedDefectOption.TenLoiEN})
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -681,9 +816,9 @@ export default function AccessoryQualityInspectionPage() {
                   <input
                     id="defect-quantity"
                     type="number"
-                    min="1"
-                    step="1"
-                    inputMode="numeric"
+                    min="0.01"
+                    step="any"
+                    inputMode="decimal"
                     value={pendingDefectQuantity}
                     onChange={(event) =>
                       setPendingDefectQuantity(event.target.value)

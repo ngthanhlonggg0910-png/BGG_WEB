@@ -41,9 +41,20 @@ export class MaterialInspectionService implements IMaterialInspectionService {
     };
   }
 
-  async getDeclaredAccessoryDefects(): Promise<WH_ChiTietPhieuGiamDinh_KiemPhuLieu_ResponseDTO> {
+  async getDeclaredAccessoryDefects(
+    ctpgdId?: number,
+  ): Promise<WH_ChiTietPhieuGiamDinh_KiemPhuLieu_ResponseDTO> {
+    if (
+      ctpgdId !== undefined &&
+      (!Number.isSafeInteger(ctpgdId) || ctpgdId <= 0)
+    ) {
+      throw new BadRequestException('CTPGDId phải là số nguyên dương hợp lệ');
+    }
+
     const data =
-      await this.materialInspectionRepository.getDeclaredAccessoryDefects();
+      await this.materialInspectionRepository.getDeclaredAccessoryDefects(
+        ctpgdId,
+      );
 
     return {
       success: true,

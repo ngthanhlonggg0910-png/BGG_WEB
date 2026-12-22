@@ -5,6 +5,7 @@ import {
   Inject,
   ParseIntPipe,
   Post,
+  Query,
 } from '@nestjs/common';
 import type {
   wh_chitietphieugiamdinh_capnhat_tilekiem_RequestDTO,
@@ -36,8 +37,16 @@ export class MaterialInspectionController {
   }
 
   @Get('WH_ChiTietPhieuGiamDinh_KiemPhuLieu')
-  getDeclaredAccessoryDefects(): Promise<WH_ChiTietPhieuGiamDinh_KiemPhuLieu_ResponseDTO> {
-    return this.materialInspectionService.getDeclaredAccessoryDefects();
+  getDeclaredAccessoryDefects(
+    @Query('ctpgdId') ctpgdId?: string,
+  ): Promise<WH_ChiTietPhieuGiamDinh_KiemPhuLieu_ResponseDTO> {
+    const parsedCtpgdId =
+      ctpgdId !== undefined && ctpgdId.trim() !== ''
+        ? Number(ctpgdId)
+        : undefined;
+    return this.materialInspectionService.getDeclaredAccessoryDefects(
+      parsedCtpgdId,
+    );
   }
 
   @Post('WH_ChiTietPhieuGiamDinh_KiemPhuLieu_Delete')

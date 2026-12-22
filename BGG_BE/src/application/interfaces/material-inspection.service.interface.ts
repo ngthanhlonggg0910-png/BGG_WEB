@@ -17,7 +17,9 @@ import type {
 export interface IMaterialInspectionService {
   getAccessoryDefects(): Promise<lib_DSLoi_PhuLieu_ResponseDTO>;
 
-  getDeclaredAccessoryDefects(): Promise<WH_ChiTietPhieuGiamDinh_KiemPhuLieu_ResponseDTO>;
+  getDeclaredAccessoryDefects(
+    ctpgdId?: number,
+  ): Promise<WH_ChiTietPhieuGiamDinh_KiemPhuLieu_ResponseDTO>;
 
   deleteDeclaredAccessoryDefect(
     id: number,

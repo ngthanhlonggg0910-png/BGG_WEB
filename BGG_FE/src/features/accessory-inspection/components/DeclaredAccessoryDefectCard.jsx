@@ -2,9 +2,34 @@ import { useState } from "react";
 import { AlertCircle, CalendarDays, Trash2, UserRound } from "lucide-react";
 import { formatDateTime } from "../../../shared/utils/formatDateTime";
 
+const getDefectSeverityBadges = (defect) => {
+  const badges = [];
+  if (defect?.NghiemTrong) {
+    badges.push({
+      label: "Nghiêm trọng",
+      className: "border-red-200 bg-red-50 text-red-700",
+    });
+  }
+  if (defect?.Nang) {
+    badges.push({
+      label: "Nặng",
+      className: "border-orange-200 bg-orange-50 text-orange-700",
+    });
+  }
+  if (defect?.Nhe) {
+    badges.push({
+      label: "Nhẹ",
+      className: "border-amber-200 bg-amber-50 text-amber-700",
+    });
+  }
+  return badges;
+};
+
 const DeclaredAccessoryDefectCard = ({ defect, onDelete }) => {
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
-  const { MaLoi, TenLoi, SoLuongLoi, TenNguoiTao, NgayGiamDinh } = defect;
+  const { MaLoi, TenLoi, SoLuongLoi, TenNguoiTao } = defect;
+  const thoiGian = defect?.ThoiGian ?? defect?.NgayGiamDinh;
+  const severityBadges = getDefectSeverityBadges(defect);
 
   const handleConfirmDelete = () => {
     onDelete?.(defect);
@@ -24,9 +49,19 @@ const DeclaredAccessoryDefectCard = ({ defect, onDelete }) => {
               <p className="m-0 truncate text-sm font-extrabold text-egmf-ink">
                 {TenLoi || "Chưa có tên lỗi"}
               </p>
-              <p className="m-0 mt-0.5 text-xs font-medium text-egmf-muted">
-                Mã lỗi: {MaLoi || "—"}
-              </p>
+              <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                <span className="text-xs font-medium text-egmf-muted">
+                  Mã lỗi: {MaLoi || "—"}
+                </span>
+                {severityBadges.map((badge) => (
+                  <span
+                    key={badge.label}
+                    className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-extrabold leading-none ${badge.className}`}
+                  >
+                    {badge.label}
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -37,7 +72,7 @@ const DeclaredAccessoryDefectCard = ({ defect, onDelete }) => {
             </span>
             <span className="inline-flex items-center gap-1">
               <CalendarDays size={13} />
-              {formatDateTime(NgayGiamDinh)}
+              {formatDateTime(thoiGian)}
             </span>
           </div>
         </div>
