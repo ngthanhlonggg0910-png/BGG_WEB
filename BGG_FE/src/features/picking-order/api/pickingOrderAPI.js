@@ -81,3 +81,34 @@ export async function xacNhanXuatKho(payload) {
     ghiChu: payload.ghiChu ? String(payload.ghiChu) : undefined,
   });
 }
+
+// Lấy danh sách cây / tem đã quét soạn trong phiếu soạn hàng
+export async function getDanhSachCayDaQuet(
+  phieuSoanHangId,
+  chiTietPhieuSoanHangId,
+) {
+  const payload = {
+    PhieuSoanHangId: Number(phieuSoanHangId),
+  };
+  if (
+    chiTietPhieuSoanHangId !== undefined &&
+    Number(chiTietPhieuSoanHangId) > 0
+  ) {
+    payload.ChiTietPhieuSoanHangId = Number(chiTietPhieuSoanHangId);
+  }
+  return postJson(
+    "/api/picking-order/wh_DanhSachCayDaQuet_TheoPhieuSoanHangId",
+    payload,
+  );
+}
+
+// Xóa 1 cây / tem đã quét nhầm khỏi phiếu soạn hàng (hoàn trả tồn kho)
+export async function xoaCayDaQuet(payload) {
+  return postJson("/api/picking-order/wh_ChiTietPhieuSoanHang_ChiTietCay_Xoa", {
+    PhieuSoanHangId: Number(payload.PhieuSoanHangId ?? payload.phieuSoanHangId),
+    ChiTietPhieuSoanHangId: Number(
+      payload.ChiTietPhieuSoanHangId ?? payload.chiTietPhieuSoanHangId,
+    ),
+    MaCay: String(payload.MaCay ?? payload.maCay ?? "").trim(),
+  });
+}

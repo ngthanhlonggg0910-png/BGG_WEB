@@ -10,6 +10,7 @@ import MainLayout from "../../../layouts/MainLayout/MainLayout";
 import PickingItemCard from "../components/PickingItemCard";
 import PickingOrderCard from "../components/PickingOrderCard";
 import ConfirmPickingModal from "../components/ConfirmPickingModal";
+import ScannedPickingRollsDrawer from "../components/ScannedPickingRollsDrawer";
 
 // TRANG CHI TIẾT PHIẾU
 export default function PickingOrderDetail() {
@@ -18,6 +19,7 @@ export default function PickingOrderDetail() {
   const [loading, setLoading] = useState(false);
   const [itemDetail, setItemDetail] = useState([]);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
+  const [scannedRollsOpen, setScannedRollsOpen] = useState(false);
 
   // NHẬN DỮ LIỆU TỪ PICKING ORDER LIST
   const [order, setOrder] = useState(location.state?.order ?? null);
@@ -174,6 +176,15 @@ export default function PickingOrderDetail() {
 
                     <button
                       type="button"
+                      onClick={() => setScannedRollsOpen(true)}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-bold text-rose-700 shadow-sm transition hover:bg-rose-100 active:scale-95"
+                    >
+                      <ClipboardList className="h-4 w-4" />
+                      <span>Cây đã quét</span>
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={() => setConfirmModalOpen(true)}
                       className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold shadow-md transition active:scale-95 ${
                         isCompleted
@@ -244,6 +255,15 @@ export default function PickingOrderDetail() {
                   )}
                 </div>
               </section>
+
+              {/* MODAL XEM & XÓA CÂY ĐÃ QUÉT */}
+              <ScannedPickingRollsDrawer
+                open={scannedRollsOpen}
+                onClose={() => setScannedRollsOpen(false)}
+                phieuSoanHangId={order.PhieuSoanHangId}
+                maSoPhieuSoan={order.MaSoPhieuSoan}
+                onChanged={fetchDetail}
+              />
 
               {/* MODAL XÁC NHẬN XUẤT KHO */}
               <ConfirmPickingModal

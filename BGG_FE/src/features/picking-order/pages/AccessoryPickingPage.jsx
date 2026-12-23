@@ -4,6 +4,7 @@ import {
   Barcode,
   Check,
   CheckSquare,
+  ClipboardList,
   PackageOpen,
   Search,
   ShieldCheck,
@@ -23,6 +24,7 @@ import {
 } from "../../../shared/components/ui/CustomToast";
 import { getCurrentUser } from "../../../shared/auth/session";
 import ConfirmPickingModal from "../components/ConfirmPickingModal";
+import ScannedPickingRollsDrawer from "../components/ScannedPickingRollsDrawer";
 
 export default function AccessoryPickingPage() {
   const user = getCurrentUser();
@@ -40,6 +42,7 @@ export default function AccessoryPickingPage() {
   const [loading, setLoading] = useState(false);
   const [items, setItems] = useState([]);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
+  const [scannedRollsOpen, setScannedRollsOpen] = useState(false);
 
   const updateItem = (id, field, value) => {
     setItems((prev) =>
@@ -255,6 +258,17 @@ export default function AccessoryPickingPage() {
             </div>
 
             <div className="flex items-center gap-2">
+              {phieuSoanHangId > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setScannedRollsOpen(true)}
+                  className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-extrabold text-rose-700 shadow-sm transition hover:bg-rose-100 active:scale-95"
+                >
+                  <ClipboardList size={16} />
+                  <span>Cây đã quét</span>
+                </button>
+              )}
+
               {/* NÚT CHỌN TẤT CẢ */}
               {items.length > 0 && (
                 <button
@@ -454,6 +468,14 @@ export default function AccessoryPickingPage() {
             </div>
           </div>
         </footer>
+
+        {/* Modal xem & xóa cây / tem đã quét */}
+        <ScannedPickingRollsDrawer
+          open={scannedRollsOpen}
+          onClose={() => setScannedRollsOpen(false)}
+          phieuSoanHangId={phieuSoanHangId}
+          onChanged={fetchPL}
+        />
 
         {/* Modal xác nhận xuất kho */}
         <ConfirmPickingModal

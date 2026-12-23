@@ -12,6 +12,7 @@ import {
 import { IPickingOrderRepository } from '../../domain/repositories/picking-order.repository.interface.js';
 import { DatabaseService } from '../database/database.service.js';
 import {
+  CayDaQuetPhieuSoanHangDTO,
   DotXuatItemDTO,
   TienDoSoanHangData,
   XacNhanXuatKhoData,
@@ -619,5 +620,291 @@ export class PickingOrderRepository implements IPickingOrderRepository {
       await transaction.rollback();
       throw err;
     }
+  }
+
+  // 3. Lấy danh sách cây / tem đã quét soạn trong phiếu soạn hàng
+  async getDanhSachCayDaQuetTheoPhieuSoanHang(
+    phieuSoanHangId: number,
+    chiTietPhieuSoanHangId?: number,
+  ): Promise<CayDaQuetPhieuSoanHangDTO[]> {
+    const pool = await this.databaseService.getPool();
+
+    const headerRes = await pool
+      .request()
+      .input('id', sql.BigInt, phieuSoanHangId).query(`
+        SELECT PhieuSoanHangId, MaSoPhieuSoan, TinhTrang, ISNULL(DaLayDuLieu, 0) AS DaLayDuLieu
+        FROM dbo.WH_PhieuSoanHang
+        WHERE PhieuSoanHangId = @id
+      `);
+
+    if (!headerRes.recordset || headerRes.recordset.length === 0) {
+      throw new NotFoundException(
+        `Không tìm thấy phiếu soạn hàng với ID: ${phieuSoanHangId}`,
+      );
+    }
+
+    const header = headerRes.recordset[0];
+    const tinhTrang = String(header.TinhTrang || '').trim().toLowerCase();
+    const daLayDuLieu = Boolean(header.DaLayDuLieu);
+
+    const req = pool.request().input('id', sql.BigInt, phieuSoanHangId);
+    const hasDetailFilter =
+      chiTietPhieuSoanHangId !== undefined &&
+      Number.isSafeInteger(chiTietPhieuSoanHangId) &&
+      chiTietPhieuSoanHangId > 0;
+    if (hasDetailFilter) {
+      req.input('ctId', sql.BigInt, chiTietPhieuSoanHangId);
+    }
+
+    const res = await req.query(`
+      SELECT
+        psh.PhieuSoanHangId,
+        psh.MaSoPhieuSoan,
+        x.ChiTietPhieuSoanHangId,
+        ISNULL(x.CayId, 0) AS CayId,
+        LTRIM(RTRIM(ISNULL(x.MaCay, N''))) AS MaCay,
+        CONVERT(float, ISNULL(x.SoLuong, 0)) AS SoLuong,
+        ISNULL(s.DVT, N'') AS DVT,
+        ISNULL(NULLIF(LTRIM(RTRIM(s.MatVatTuGhep)), N''), ISNULL(s.Item, N'')) AS Item,
+        ISNULL(s.MaMau, N'') AS MaMau,
+        ISNULL(s.QuyCach, N'') AS QuyCach,
+        ISNULL(s.DienGiai, N'') AS DienGiai,
+        ISNULL(x.MaRo, N'') AS MaRo,
+        ISNULL(x.TenViTriRo, N'') AS TenViTriRo,
+        ISNULL(r.QrTrangMapping, N'') AS QrTrangMapping,
+        ISNULL(g.Lot, N'') AS Lot,
+        x.ThoiGianQuetXuat,
+        ISNULL(x.TenNguoiQuetXuat, N'') AS TenNguoiQuetXuat,
+        CAST(ISNULL(x.isXacNhan, 0) AS BIT) AS isXacNhan,
+        dot.SoDotDaChot,
+        CASE WHEN nhapLai.Cnt > 0 THEN CAST(1 AS BIT) ELSE CAST(0 AS BIT) END AS DaNhapLai
+      FROM dbo.WH_PhieuSoanHang psh
+      INNER JOIN dbo.WH_ChiTietPhieuSoanHang s ON s.PhieuSoanHangId = psh.PhieuSoanHangId
+      INNER JOIN dbo.WH_ChiTietPhieuSoanHang_ChiTietCay x ON x.ChiTietPhieuSoanHangId = s.ChiTietPhieuSoanHangId
+      LEFT JOIN dbo.WH_ChiTietPhieuGiamDinh_Cay r ON r.CayId = x.CayId
+      LEFT JOIN dbo.WH_ChiTietPhieuGiamDinh g ON g.CTPGDId = r.CTPGDId
+      OUTER APPLY (
+        SELECT MAX(h.SoDot) AS SoDotDaChot
+        FROM dbo.WH_PhieuSoanHang_DotXuat h
+        INNER JOIN dbo.WH_PhieuSoanHang_DotXuat_Cay d ON d.DotXuatId = h.DotXuatId
+        WHERE h.PhieuSoanHangId = psh.PhieuSoanHangId
+          AND d.ChiTietPhieuSoanHangId = x.ChiTietPhieuSoanHangId
+          AND d.MaCay = x.MaCay
+      ) dot
+      OUTER APPLY (
+        SELECT COUNT(1) AS Cnt
+        FROM dbo.WH_PhieuNhapKho_SoanHang_ChiTiet_Cay nk
+        WHERE nk.ChiTietPhieuSoanHangId = x.ChiTietPhieuSoanHangId
+          AND nk.MaCay = x.MaCay
+      ) nhapLai
+      WHERE psh.PhieuSoanHangId = @id
+        ${hasDetailFilter ? 'AND x.ChiTietPhieuSoanHangId = @ctId' : ''}
+      ORDER BY x.ThoiGianQuetXuat DESC, x.ChiTietPhieuSoanHangId DESC, x.MaCay ASC
+    `);
+
+    return (res.recordset || []).map((row) => {
+      const isXacNhan = Boolean(row.isXacNhan);
+      const soDotDaChot =
+        row.SoDotDaChot != null ? Number(row.SoDotDaChot) : null;
+      const daChotDot = soDotDaChot !== null && soDotDaChot > 0;
+      const daNhapLai = Boolean(row.DaNhapLai);
+
+      let lyDoKhongTheXoa = '';
+      if (tinhTrang === 'hoanthanh') {
+        lyDoKhongTheXoa = 'Phiếu đã hoàn tất xuất kho';
+      } else if (tinhTrang === 'huy') {
+        lyDoKhongTheXoa = 'Phiếu đã bị hủy';
+      } else if (daLayDuLieu) {
+        lyDoKhongTheXoa = 'Phiếu đã chốt dữ liệu kế toán';
+      } else if (isXacNhan) {
+        lyDoKhongTheXoa = 'Xí nghiệp đã xác nhận nhận hàng';
+      } else if (daChotDot) {
+        lyDoKhongTheXoa = `Đã chốt xuất Đợt ${soDotDaChot}`;
+      } else if (daNhapLai) {
+        lyDoKhongTheXoa = 'Cây đã được nhập lại kho';
+      }
+
+      return {
+        PhieuSoanHangId: Number(row.PhieuSoanHangId),
+        MaSoPhieuSoan: String(row.MaSoPhieuSoan || ''),
+        ChiTietPhieuSoanHangId: Number(row.ChiTietPhieuSoanHangId),
+        CayId: Number(row.CayId || 0),
+        MaCay: String(row.MaCay || ''),
+        SoLuong: Number(row.SoLuong || 0),
+        DVT: String(row.DVT || ''),
+        Item: String(row.Item || ''),
+        MaMau: String(row.MaMau || ''),
+        QuyCach: String(row.QuyCach || ''),
+        DienGiai: String(row.DienGiai || ''),
+        MaRo: String(row.MaRo || ''),
+        TenViTriRo: String(row.TenViTriRo || ''),
+        QrTrangMapping: String(row.QrTrangMapping || ''),
+        Lot: String(row.Lot || ''),
+        ThoiGianQuetXuat: row.ThoiGianQuetXuat ?? null,
+        TenNguoiQuetXuat: String(row.TenNguoiQuetXuat || ''),
+        isXacNhan,
+        daChotDot,
+        soDotDaChot,
+        daNhapLai,
+        coTheXoa: lyDoKhongTheXoa === '',
+        lyDoKhongTheXoa,
+      };
+    });
+  }
+
+  // 4. Xóa 1 cây / tem đã quét nhầm khỏi phiếu soạn hàng (gọi SP hoàn tồn)
+  async xoaCayDaQuetPhieuSoanHang(params: {
+    phieuSoanHangId: number;
+    chiTietPhieuSoanHangId: number;
+    maCay: string;
+    tkId: number;
+  }): Promise<{
+    PhieuSoanHangId: number;
+    ChiTietPhieuSoanHangId: number;
+    MaCay: string;
+    SoLuongHoanTra: number;
+  }> {
+    const cleanMaCay = String(params.maCay || '').trim();
+    if (!cleanMaCay) {
+      throw new BadRequestException('Thiếu mã cây / tem cần xóa.');
+    }
+
+    const pool = await this.databaseService.getPool();
+
+    // Lấy thông tin tài khoản thực hiện xóa từ DB
+    const userRes = await pool
+      .request()
+      .input('TKId', sql.BigInt, params.tkId)
+      .query(`
+        SELECT TOP 1
+          ISNULL(nv.NVId, 0) AS NVId,
+          tk.TenDangNhap,
+          LTRIM(RTRIM(CONCAT(nv.HoVaTenLot, N' ', nv.Ten))) AS HoTen
+        FROM dbo.Lib_TaiKhoan tk
+        LEFT JOIN dbo.Lib_NhanVien_TaiKhoan nvtk ON nvtk.TenDangNhap = tk.TenDangNhap AND nvtk.isActived = 1
+        LEFT JOIN dbo.Lib_NhanVien nv ON nv.NVId = nvtk.NVId
+        WHERE tk.UId = @TKId
+        ORDER BY nvtk.UEId DESC
+      `);
+
+    const userRow = userRes.recordset?.[0];
+    const tenNguoiXoa = String(
+      userRow?.HoTen || userRow?.TenDangNhap || `TK_${params.tkId}`,
+    ).trim();
+    const nvIdXoa = Number(userRow?.NVId || 0);
+
+    // Kiểm tra trạng thái phiếu & cây trước khi xóa
+    const checkRes = await pool
+      .request()
+      .input('pshId', sql.BigInt, params.phieuSoanHangId)
+      .input('ctId', sql.BigInt, params.chiTietPhieuSoanHangId)
+      .input('maCay', sql.NVarChar(100), cleanMaCay).query(`
+        SELECT TOP 1
+          psh.PhieuSoanHangId,
+          psh.MaSoPhieuSoan,
+          psh.TinhTrang,
+          ISNULL(psh.DaLayDuLieu, 0) AS DaLayDuLieu,
+          x.ChiTietPhieuSoanHangId,
+          x.MaCay,
+          CONVERT(float, ISNULL(x.SoLuong, 0)) AS SoLuong,
+          ISNULL(x.isXacNhan, 0) AS isXacNhan,
+          (
+            SELECT MAX(h.SoDot)
+            FROM dbo.WH_PhieuSoanHang_DotXuat h
+            INNER JOIN dbo.WH_PhieuSoanHang_DotXuat_Cay d ON d.DotXuatId = h.DotXuatId
+            WHERE h.PhieuSoanHangId = psh.PhieuSoanHangId
+              AND d.ChiTietPhieuSoanHangId = x.ChiTietPhieuSoanHangId
+              AND d.MaCay = x.MaCay
+          ) AS SoDotDaChot,
+          (
+            SELECT COUNT(1)
+            FROM dbo.WH_PhieuNhapKho_SoanHang_ChiTiet_Cay nk
+            WHERE nk.ChiTietPhieuSoanHangId = x.ChiTietPhieuSoanHangId
+              AND nk.MaCay = x.MaCay
+          ) AS SoLanNhapLai
+        FROM dbo.WH_PhieuSoanHang psh
+        INNER JOIN dbo.WH_ChiTietPhieuSoanHang s ON s.PhieuSoanHangId = psh.PhieuSoanHangId
+        INNER JOIN dbo.WH_ChiTietPhieuSoanHang_ChiTietCay x ON x.ChiTietPhieuSoanHangId = s.ChiTietPhieuSoanHangId
+        WHERE psh.PhieuSoanHangId = @pshId
+          AND x.ChiTietPhieuSoanHangId = @ctId
+          AND LTRIM(RTRIM(x.MaCay)) = @maCay
+      `);
+
+    if (!checkRes.recordset || checkRes.recordset.length === 0) {
+      throw new NotFoundException(
+        `Không tìm thấy cây [${cleanMaCay}] trong phiếu soạn hàng này.`,
+      );
+    }
+
+    const row = checkRes.recordset[0];
+    const tinhTrang = String(row.TinhTrang || '').trim().toLowerCase();
+    if (tinhTrang === 'hoanthanh') {
+      throw new BadRequestException(
+        `Phiếu soạn hàng [${row.MaSoPhieuSoan}] đã hoàn tất xuất kho, không thể xóa cây đã quét.`,
+      );
+    }
+    if (tinhTrang === 'huy') {
+      throw new BadRequestException(
+        `Phiếu soạn hàng [${row.MaSoPhieuSoan}] đã bị hủy, không thể xóa cây.`,
+      );
+    }
+    if (Boolean(row.DaLayDuLieu)) {
+      throw new BadRequestException(
+        `Phiếu soạn hàng [${row.MaSoPhieuSoan}] đã chốt dữ liệu kế toán, không thể xóa cây.`,
+      );
+    }
+    if (Boolean(row.isXacNhan)) {
+      throw new BadRequestException(
+        `Cây [${cleanMaCay}] đã được Xí nghiệp xác nhận nhận hàng, không thể xóa.`,
+      );
+    }
+    if (row.SoDotDaChot != null && Number(row.SoDotDaChot) > 0) {
+      throw new BadRequestException(
+        `Cây [${cleanMaCay}] đã chốt ở Đợt xuất số ${row.SoDotDaChot}, không thể xóa.`,
+      );
+    }
+    if (Number(row.SoLanNhapLai || 0) > 0) {
+      throw new BadRequestException(
+        `Cây [${cleanMaCay}] đã được nhập lại kho, không thể xóa.`,
+      );
+    }
+
+    // Gọi Stored Procedure chuẩn hoàn tồn & ghi log xóa
+    await pool
+      .request()
+      .input('MaCay', sql.NVarChar(100), String(row.MaCay))
+      .input(
+        'ChiTietPhieuSoanHangId',
+        sql.BigInt,
+        Number(row.ChiTietPhieuSoanHangId),
+      )
+      .input('TenNguoiXoa', sql.NVarChar(500), tenNguoiXoa)
+      .input('TKIdXoa', sql.BigInt, params.tkId)
+      .input('NVIdXoa', sql.BigInt, nvIdXoa)
+      .input('MaPhieuSoanHang', sql.NVarChar(100), String(row.MaSoPhieuSoan))
+      .execute('wh_ChiTietPhieuSoanHang_ChiTietCay_Xoa');
+
+    // Xác minh cây đã thực sự được xóa khỏi bảng chi tiết cây
+    const verifyRes = await pool
+      .request()
+      .input('ctId', sql.BigInt, Number(row.ChiTietPhieuSoanHangId))
+      .input('maCay', sql.NVarChar(100), String(row.MaCay)).query(`
+        SELECT COUNT(1) AS Remaining
+        FROM dbo.WH_ChiTietPhieuSoanHang_ChiTietCay
+        WHERE ChiTietPhieuSoanHangId = @ctId AND MaCay = @maCay
+      `);
+
+    if (Number(verifyRes.recordset?.[0]?.Remaining ?? 0) > 0) {
+      throw new BadRequestException(
+        `Không thể xóa cây [${cleanMaCay}] do điều kiện nghiệp vụ trên phiếu soạn hàng.`,
+      );
+    }
+
+    return {
+      PhieuSoanHangId: Number(row.PhieuSoanHangId),
+      ChiTietPhieuSoanHangId: Number(row.ChiTietPhieuSoanHangId),
+      MaCay: cleanMaCay,
+      SoLuongHoanTra: Number(row.SoLuong || 0),
+    };
   }
 }

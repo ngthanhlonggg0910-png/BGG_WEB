@@ -5,6 +5,7 @@ import {
   wh_ChiTietPhieuSoanHang_ThemMoi_KhongMaRo_NhieuDong_Android,
 } from '../entities/picking-order.entity.js';
 import {
+  CayDaQuetPhieuSoanHangDTO,
   TienDoSoanHangData,
   XacNhanXuatKhoData,
 } from '../../application/dtos/picking-order/picking-order-response.dto.js';
@@ -49,4 +50,23 @@ export interface IPickingOrderRepository {
   xacNhanXuatKho(
     dto: wh_XacNhanXuatKho_RequestDTO,
   ): Promise<XacNhanXuatKhoData>;
+
+  // Lấy danh sách cây / tem đã quét soạn trong phiếu soạn hàng
+  getDanhSachCayDaQuetTheoPhieuSoanHang(
+    phieuSoanHangId: number,
+    chiTietPhieuSoanHangId?: number,
+  ): Promise<CayDaQuetPhieuSoanHangDTO[]>;
+
+  // Xóa 1 cây / tem đã quét nhầm khỏi phiếu soạn hàng (gọi SP hoàn tồn)
+  xoaCayDaQuetPhieuSoanHang(params: {
+    phieuSoanHangId: number;
+    chiTietPhieuSoanHangId: number;
+    maCay: string;
+    tkId: number;
+  }): Promise<{
+    PhieuSoanHangId: number;
+    ChiTietPhieuSoanHangId: number;
+    MaCay: string;
+    SoLuongHoanTra: number;
+  }>;
 }

@@ -101,3 +101,28 @@ export class wh_ChiTietPhieuSoanHang_ThemMoi_KhongMaRo_NhieuDong_Android_Request
   @IsNotEmpty()
   TenNguoiQuyetXuat: string;
 }
+
+export class wh_DanhSachCayDaQuet_TheoPhieuSoanHangId_RequestDTO {
+  @IsInt()
+  @Min(1)
+  PhieuSoanHangId: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  ChiTietPhieuSoanHangId?: number;
+}
+
+export class wh_ChiTietPhieuSoanHang_ChiTietCay_Xoa_RequestDTO {
+  @IsInt()
+  @Min(1)
+  PhieuSoanHangId: number;
+
+  @IsInt()
+  @Min(1)
+  ChiTietPhieuSoanHangId: number;
+
+  @IsString()
+  @IsNotEmpty()
+  MaCay: string;
+}

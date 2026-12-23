@@ -17,6 +17,7 @@ import Button from "../../../shared/components/ui/Button";
 import PickingMaterialCard from "../components/PickingMaterialCard";
 import PickingMaterialModal from "../components/PickingMaterialModal";
 import ConfirmPickingModal from "../components/ConfirmPickingModal";
+import ScannedPickingRollsDrawer from "../components/ScannedPickingRollsDrawer";
 import { getVatTuByRoAndPhieu } from "../api/pickingOrderAPI";
 
 export default function PickingOrderMaterialList() {
@@ -28,6 +29,7 @@ export default function PickingOrderMaterialList() {
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
+  const [scannedRollsOpen, setScannedRollsOpen] = useState(false);
   const [keyword, setKeyWord] = useState("");
 
   const PhieuSoanHangId = Number(location.state?.PhieuSoanHangId);
@@ -100,16 +102,26 @@ export default function PickingOrderMaterialList() {
                 </div>
               </div>
 
-              {/* NÚT XÁC NHẬN XUẤT KHO TRỰC TIẾP */}
+              {/* NÚT XEM/XÓA CÂY ĐÃ QUÉT & XÁC NHẬN XUẤT KHO */}
               {PhieuSoanHangId > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setConfirmModalOpen(true)}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-95"
-                >
-                  <ShieldCheck size={18} />
-                  <span>Xác nhận xuất kho</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setScannedRollsOpen(true)}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm font-bold text-rose-700 shadow-sm transition hover:bg-rose-100 active:scale-95"
+                  >
+                    <ClipboardList size={17} />
+                    <span>Cây đã quét</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmModalOpen(true)}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-95"
+                  >
+                    <ShieldCheck size={18} />
+                    <span>Xác nhận xuất kho</span>
+                  </button>
+                </div>
               )}
             </div>
 
@@ -269,6 +281,14 @@ export default function PickingOrderMaterialList() {
         nplSearch={nplSearch}
         phieuSoanHangId={PhieuSoanHangId}
         onReload={fetchMaterials}
+      />
+
+      {/* Modal xem & xóa cây đã quét */}
+      <ScannedPickingRollsDrawer
+        open={scannedRollsOpen}
+        onClose={() => setScannedRollsOpen(false)}
+        phieuSoanHangId={PhieuSoanHangId}
+        onChanged={fetchMaterials}
       />
 
       {/* Modal xác nhận xuất kho */}

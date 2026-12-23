@@ -18,6 +18,8 @@ import {
   wh_ChiTietPhieuSoanHang_ThemMoi_KhongMaRo_NhieuDong_Android_RequestDTO,
   wh_KiemTraTienDoSoanHang_RequestDTO,
   wh_XacNhanXuatKho_RequestDTO,
+  wh_DanhSachCayDaQuet_TheoPhieuSoanHangId_RequestDTO,
+  wh_ChiTietPhieuSoanHang_ChiTietCay_Xoa_RequestDTO,
 } from '../dtos/picking-order/picking-order-request.dto.js';
 import {
   wh_DanhSachChiTietPhieuSoanHang_TheoPhieuSoanHangId_ResponseDTO,
@@ -27,6 +29,8 @@ import {
   wh_ChiTietPhieuSoanHang_ThemMoi_KhongMaRo_NhieuDong_Android_ResponseDTO,
   wh_KiemTraTienDoSoanHang_ResponseDTO,
   wh_XacNhanXuatKho_ResponseDTO,
+  wh_DanhSachCayDaQuet_TheoPhieuSoanHangId_ResponseDTO,
+  wh_ChiTietPhieuSoanHang_ChiTietCay_Xoa_ResponseDTO,
 } from '../dtos/picking-order/picking-order-response.dto.js';
 import type { IPickingOrderRepository } from '../../domain/repositories/picking-order.repository.interface.js';
 
@@ -272,6 +276,73 @@ export class PickingOrderService implements IPickingOrderService {
 
       throw new InternalServerErrorException(
         error instanceof Error ? error.message : 'Xác nhận xuất kho thất bại',
+      );
+    }
+  }
+
+  // Lấy danh sách cây / tem đã quét soạn trong phiếu soạn hàng
+  async getDanhSachCayDaQuetTheoPhieuSoanHang(
+    dto: wh_DanhSachCayDaQuet_TheoPhieuSoanHangId_RequestDTO,
+  ): Promise<wh_DanhSachCayDaQuet_TheoPhieuSoanHangId_ResponseDTO> {
+    try {
+      const data =
+        await this.pickingOrderRepository.getDanhSachCayDaQuetTheoPhieuSoanHang(
+          dto.PhieuSoanHangId,
+          dto.ChiTietPhieuSoanHangId,
+        );
+
+      return {
+        success: true,
+        message: 'Lấy danh sách cây đã quét thành công',
+        data,
+      };
+    } catch (error) {
+      this.logger.error(
+        `Lỗi lấy danh sách cây đã quét của phiếu ${dto.PhieuSoanHangId}`,
+        error instanceof Error ? error.stack : String(error),
+      );
+
+      if (error instanceof HttpException) throw error;
+
+      throw new InternalServerErrorException(
+        'Lấy danh sách cây đã quét thất bại',
+      );
+    }
+  }
+
+  // Xóa cây / tem đã quét nhầm khỏi phiếu soạn hàng
+  async xoaCayDaQuetPhieuSoanHang(
+    dto: wh_ChiTietPhieuSoanHang_ChiTietCay_Xoa_RequestDTO,
+    tkId: number,
+  ): Promise<wh_ChiTietPhieuSoanHang_ChiTietCay_Xoa_ResponseDTO> {
+    try {
+      this.logger.log(
+        `Yêu cầu xóa cây đã quét: PSH=${dto.PhieuSoanHangId}, CT=${dto.ChiTietPhieuSoanHangId}, MaCay=${dto.MaCay}, TKId=${tkId}`,
+      );
+
+      const data =
+        await this.pickingOrderRepository.xoaCayDaQuetPhieuSoanHang({
+          phieuSoanHangId: dto.PhieuSoanHangId,
+          chiTietPhieuSoanHangId: dto.ChiTietPhieuSoanHangId,
+          maCay: dto.MaCay,
+          tkId,
+        });
+
+      return {
+        success: true,
+        message: `Đã xóa cây [${data.MaCay}] và hoàn trả ${data.SoLuongHoanTra} về tồn kho`,
+        data,
+      };
+    } catch (error) {
+      this.logger.error(
+        `Lỗi xóa cây [${dto.MaCay}] khỏi phiếu ${dto.PhieuSoanHangId}`,
+        error instanceof Error ? error.stack : String(error),
+      );
+
+      if (error instanceof HttpException) throw error;
+
+      throw new InternalServerErrorException(
+        error instanceof Error ? error.message : 'Xóa cây đã quét thất bại',
       );
     }
   }

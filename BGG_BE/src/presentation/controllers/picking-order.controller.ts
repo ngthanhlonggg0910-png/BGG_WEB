@@ -1,4 +1,5 @@
-import { Body, Controller, Inject, Post } from '@nestjs/common';
+import { Body, Controller, Inject, Post, Req } from '@nestjs/common';
+import type { AuthenticatedRequest } from '../guards/auth.guard.js';
 import type { IPickingOrderService } from '../../application/interfaces/picking-order-service.interface.js';
 import {
   wh_DanhSachPhieuSoanHangNgayVaTinhTrang_RequestDTO,
@@ -8,6 +9,8 @@ import {
   wh_ChiTietPhieuSoanHang_ThemMoi_KhongMaRo_NhieuDong_Android_RequestDTO,
   wh_KiemTraTienDoSoanHang_RequestDTO,
   wh_XacNhanXuatKho_RequestDTO,
+  wh_DanhSachCayDaQuet_TheoPhieuSoanHangId_RequestDTO,
+  wh_ChiTietPhieuSoanHang_ChiTietCay_Xoa_RequestDTO,
 } from '../../application/dtos/picking-order/picking-order-request.dto.js';
 import {
   wh_DanhSachPhieuSoanHang_TuNgayDenNgay_ResponseDTO,
@@ -17,6 +20,8 @@ import {
   wh_ChiTietPhieuSoanHang_ThemMoi_KhongMaRo_NhieuDong_Android_ResponseDTO,
   wh_KiemTraTienDoSoanHang_ResponseDTO,
   wh_XacNhanXuatKho_ResponseDTO,
+  wh_DanhSachCayDaQuet_TheoPhieuSoanHangId_ResponseDTO,
+  wh_ChiTietPhieuSoanHang_ChiTietCay_Xoa_ResponseDTO,
 } from '../../application/dtos/picking-order/picking-order-response.dto.js';
 
 @Controller('picking-order')
@@ -91,5 +96,25 @@ export class PickingOrderController {
     @Body() dto: wh_XacNhanXuatKho_RequestDTO,
   ): Promise<wh_XacNhanXuatKho_ResponseDTO> {
     return this.pickingOrderService.xacNhanXuatKho(dto);
+  }
+
+  // Lấy danh sách cây / tem đã quét soạn trong phiếu soạn hàng
+  @Post('wh_DanhSachCayDaQuet_TheoPhieuSoanHangId')
+  async getDanhSachCayDaQuetTheoPhieuSoanHang(
+    @Body() dto: wh_DanhSachCayDaQuet_TheoPhieuSoanHangId_RequestDTO,
+  ): Promise<wh_DanhSachCayDaQuet_TheoPhieuSoanHangId_ResponseDTO> {
+    return this.pickingOrderService.getDanhSachCayDaQuetTheoPhieuSoanHang(dto);
+  }
+
+  // Xóa cây / tem đã quét nhầm khỏi phiếu soạn hàng (hoàn trả tồn kho)
+  @Post('wh_ChiTietPhieuSoanHang_ChiTietCay_Xoa')
+  async xoaCayDaQuetPhieuSoanHang(
+    @Body() dto: wh_ChiTietPhieuSoanHang_ChiTietCay_Xoa_RequestDTO,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<wh_ChiTietPhieuSoanHang_ChiTietCay_Xoa_ResponseDTO> {
+    return this.pickingOrderService.xoaCayDaQuetPhieuSoanHang(
+      dto,
+      req.user!.tkId,
+    );
   }
 }

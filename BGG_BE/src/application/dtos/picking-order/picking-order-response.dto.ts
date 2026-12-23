@@ -84,3 +84,46 @@ export class wh_XacNhanXuatKho_ResponseDTO {
   message: string;
   data?: XacNhanXuatKhoData;
 }
+
+export class CayDaQuetPhieuSoanHangDTO {
+  PhieuSoanHangId: number;
+  MaSoPhieuSoan: string;
+  ChiTietPhieuSoanHangId: number;
+  CayId: number;
+  MaCay: string;
+  SoLuong: number;
+  DVT: string;
+  Item: string;
+  MaMau: string;
+  QuyCach: string;
+  DienGiai: string;
+  MaRo: string;
+  TenViTriRo: string;
+  QrTrangMapping: string;
+  Lot: string;
+  ThoiGianQuetXuat: Date | null;
+  TenNguoiQuetXuat: string;
+  isXacNhan: boolean;
+  daChotDot: boolean;
+  soDotDaChot: number | null;
+  daNhapLai: boolean;
+  coTheXoa: boolean;
+  lyDoKhongTheXoa: string;
+}
+
+export class wh_DanhSachCayDaQuet_TheoPhieuSoanHangId_ResponseDTO {
+  success: boolean;
+  message: string;
+  data: CayDaQuetPhieuSoanHangDTO[];
+}
+
+export class wh_ChiTietPhieuSoanHang_ChiTietCay_Xoa_ResponseDTO {
+  success: boolean;
+  message: string;
+  data?: {
+    PhieuSoanHangId: number;
+    ChiTietPhieuSoanHangId: number;
+    MaCay: string;
+    SoLuongHoanTra: number;
+  };
+}
