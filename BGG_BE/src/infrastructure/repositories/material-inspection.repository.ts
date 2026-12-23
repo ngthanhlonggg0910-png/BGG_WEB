@@ -6,6 +6,9 @@ import {
 } from '@nestjs/common';
 import sql from 'mssql';
 import type {
+  AccessoryInspectionStatusData,
+} from '../../application/dtos/material-inspection/material-inspection-response.dto.js';
+import type {
   MaterialAccessoryDefect,
   MaterialInspectionAccessoryDefect,
 } from '../../domain/entities/material-inspection.entity.js';
@@ -339,11 +342,44 @@ export class MaterialInspectionRepository implements IMaterialInspectionReposito
     return result.rowsAffected[0] ?? 0;
   }
 
+  async getInspectionStatusByCtpgdId(
+    ctpGdId: number,
+  ): Promise<AccessoryInspectionStatusData | null> {
+    const pool = await this.databaseService.getPool();
+    const res = await pool
+      .request()
+      .input('CTPGDId', sql.BigInt, ctpGdId)
+      .query(`
+        SELECT TOP 1
+          CTPGDId,
+          LoaiTiLe,
+          CONVERT(float, TiLe) AS TiLe,
+          CONVERT(float, SLKiem) AS SLKiem,
+          ChoXuLy
+        FROM dbo.WH_ChiTietPhieuGiamDinh
+        WHERE CTPGDId = @CTPGDId
+      `);
+
+    const row = res.recordset?.[0];
+    if (!row) return null;
+
+    return {
+      CTPGDId: Number(row.CTPGDId),
+      LoaiTiLe: row.LoaiTiLe != null ? String(row.LoaiTiLe).trim() : null,
+      TiLe: row.TiLe != null ? Number(row.TiLe) : null,
+      SLKiem: row.SLKiem != null ? Number(row.SLKiem) : null,
+      ChoXuLy:
+        row.ChoXuLy === null || row.ChoXuLy === undefined
+          ? null
+          : Boolean(row.ChoXuLy),
+    };
+  }
+
   async updateInspectionRate(
     tiLe: number,
     loaiTiLe: string,
     ctpGdId: number,
-  ): Promise<void> {
+  ): Promise<AccessoryInspectionStatusData | null> {
     const pool = await this.databaseService.getPool();
     await pool
       .request()
@@ -351,6 +387,27 @@ export class MaterialInspectionRepository implements IMaterialInspectionReposito
       .input('LoaiTiLe', sql.NVarChar(250), loaiTiLe)
       .input('CTPGDId', sql.BigInt, ctpGdId)
       .execute('wh_chitietphieugiamdinh_capnhat_tilekiem');
+
+    // Khi chọn AQL % tùy chỉnh (AQL0), đảm bảo SLKiem được tính theo @TiLe mới vừa truyền
+    if (loaiTiLe.trim().toUpperCase() === 'AQL0' && tiLe > 0) {
+      await pool
+        .request()
+        .input('TiLe', sql.Float, tiLe)
+        .input('CTPGDId', sql.BigInt, ctpGdId)
+        .query(`
+          DECLARE @TongSL FLOAT = 0;
+          SELECT @TongSL = ISNULL(SUM(ISNULL(SL, 0)), 0)
+          FROM dbo.WH_ChiTietPhieuGiamDinh_Cay
+          WHERE CTPGDId = @CTPGDId;
+
+          UPDATE dbo.WH_ChiTietPhieuGiamDinh
+          SET TiLe = @TiLe,
+              SLKiem = ROUND(@TongSL * @TiLe / 100.0, 0)
+          WHERE CTPGDId = @CTPGDId;
+        `);
+    }
+
+    return this.getInspectionStatusByCtpgdId(ctpGdId);
   }
 
   async updateHuongXuLy(

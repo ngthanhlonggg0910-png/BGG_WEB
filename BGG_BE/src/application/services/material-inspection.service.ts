@@ -224,7 +224,7 @@ export class MaterialInspectionService implements IMaterialInspectionService {
       throw new BadRequestException('CTPGDId phải là số nguyên dương hợp lệ');
     }
 
-    await this.materialInspectionRepository.updateInspectionRate(
+    const data = await this.materialInspectionRepository.updateInspectionRate(
       tiLe,
       dto.LoaiTiLe.trim(),
       ctpGdId,
@@ -233,6 +233,27 @@ export class MaterialInspectionService implements IMaterialInspectionService {
     return {
       success: true,
       message: 'Cập nhật tỉ lệ kiểm thành công',
+      data,
+    };
+  }
+
+  async getInspectionStatusByCtpgdId(
+    ctpGdId: number,
+  ): Promise<wh_chitietphieugiamdinh_capnhat_tilekiem_ResponseDTO> {
+    const parsedId = Number(ctpGdId);
+    if (!Number.isSafeInteger(parsedId) || parsedId <= 0) {
+      throw new BadRequestException('CTPGDId phải là số nguyên dương hợp lệ');
+    }
+
+    const data =
+      await this.materialInspectionRepository.getInspectionStatusByCtpgdId(
+        parsedId,
+      );
+
+    return {
+      success: true,
+      message: 'Lấy trạng thái kiểm phụ liệu thành công',
+      data,
     };
   }
 

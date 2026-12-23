@@ -93,6 +93,13 @@ export class MaterialInspectionController {
     return this.materialInspectionService.updateInspectionRate(dto);
   }
 
+  @Get('status')
+  getInspectionStatusByCtpgdId(
+    @Query('ctpgdId', ParseIntPipe) ctpgdId: number,
+  ): Promise<wh_chitietphieugiamdinh_capnhat_tilekiem_ResponseDTO> {
+    return this.materialInspectionService.getInspectionStatusByCtpgdId(ctpgdId);
+  }
+
   @Post('wh_KiemPhuLieu_CapNhatHuongXuLy_Mobile')
   updateHuongXuLy(
     @Body() dto: wh_KiemPhuLieu_CapNhatHuongXuLy_Mobile_RequestDTO,

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Boxes,
   CheckCircle2,
@@ -13,7 +13,7 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import MainLayout from "../../../layouts/MainLayout/MainLayout";
 import MappingQrListPage from "../../mapping-qr/pages/MappingQrListPage";
 import { getMaterialsByQrTrang } from "../../mapping-qr/api/mappingQrApi";
@@ -55,8 +55,11 @@ function getTrangThaiLabel(trangThai) {
 
 export default function AccessoryInspectionListPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const qrInputRef = useRef(null);
   const [activeMode, setActiveMode] = useState("carton"); // "carton" | "time"
   const [barcode, setBarcode] = useState(() => {
+    if (location.state?.scanNewCarton) return "";
     try {
       return sessionStorage.getItem(CARTON_CACHE_KEY) || "";
     } catch {
@@ -117,8 +120,25 @@ export default function AccessoryInspectionListPage() {
     [],
   );
 
-  // Tự động tải lại thùng vừa quét khi quay lại từ trang chi tiết kiểm phụ liệu
+  // Xử lý khi quay về từ nút "Quét thùng khác" hoặc tải lại thùng vừa kiểm
   useEffect(() => {
+    if (location.state?.scanNewCarton) {
+      setBarcode("");
+      setMaterials([]);
+      setHasSearched(false);
+      setFilterKeyword("");
+      try {
+        sessionStorage.removeItem(CARTON_CACHE_KEY);
+      } catch {
+        // ignore
+      }
+      navigate(location.pathname, { replace: true, state: null });
+      window.setTimeout(() => {
+        qrInputRef.current?.focus();
+      }, 60);
+      return;
+    }
+
     try {
       const savedCode = sessionStorage.getItem(CARTON_CACHE_KEY);
       if (savedCode && savedCode.trim()) {
@@ -127,7 +147,7 @@ export default function AccessoryInspectionListPage() {
     } catch {
       // ignore
     }
-  }, [fetchCartonMaterials]);
+  }, [fetchCartonMaterials, location.pathname, location.state?.scanNewCarton, navigate]);
 
   const handleClearCarton = () => {
     setBarcode("");
@@ -139,6 +159,9 @@ export default function AccessoryInspectionListPage() {
     } catch {
       // ignore
     }
+    window.setTimeout(() => {
+      qrInputRef.current?.focus();
+    }, 50);
   };
 
   if (activeMode === "time") {
@@ -263,6 +286,7 @@ export default function AccessoryInspectionListPage() {
                   strokeWidth={2.2}
                 />
                 <input
+                  ref={qrInputRef}
                   id="carton-qr-input"
                   aria-label="Mã tem thùng"
                   autoComplete="off"
@@ -420,8 +444,16 @@ export default function AccessoryInspectionListPage() {
               {/* Danh sách thẻ vật tư trong thùng */}
               <div className="space-y-3">
                 {filteredMaterials.map((item) => {
-                  const isPass = item.ChoXuLy === 0 || item.ChoXuLy === false;
-                  const isWaiting = item.ChoXuLy === 1 || item.ChoXuLy === true;
+                  const hasResult =
+                    item.ChoXuLy !== null &&
+                    item.ChoXuLy !== undefined &&
+                    item.ChoXuLy !== "";
+                  const isPass =
+                    hasResult &&
+                    (item.ChoXuLy === 0 || item.ChoXuLy === false);
+                  const isWaiting =
+                    hasResult &&
+                    (item.ChoXuLy === 1 || item.ChoXuLy === true);
 
                   return (
                     <article
@@ -430,6 +462,7 @@ export default function AccessoryInspectionListPage() {
                         navigate("/accessory-quality-inspection", {
                           state: {
                             item,
+                            cartonMaterials: filteredMaterials,
                             maPhieu: item.MaPhieu,
                             pgdId: item.PGDId,
                             qrTrangMapping:

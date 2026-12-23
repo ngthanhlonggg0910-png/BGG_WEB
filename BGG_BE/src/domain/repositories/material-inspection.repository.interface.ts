@@ -1,4 +1,7 @@
 import type {
+  AccessoryInspectionStatusData,
+} from '../../application/dtos/material-inspection/material-inspection-response.dto.js';
+import type {
   MaterialAccessoryDefect,
   MaterialInspectionAccessoryDefect,
 } from '../entities/material-inspection.entity.js';
@@ -43,7 +46,11 @@ export interface IMaterialInspectionRepository {
     tiLe: number,
     loaiTiLe: string,
     ctpGdId: number,
-  ): Promise<void>;
+  ): Promise<AccessoryInspectionStatusData | null>;
+
+  getInspectionStatusByCtpgdId(
+    ctpGdId: number,
+  ): Promise<AccessoryInspectionStatusData | null>;
 
   updateHuongXuLy(Option: string, CTPGDId: number): Promise<{ KetQua: number }>;
 

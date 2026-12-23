@@ -52,6 +52,16 @@ export async function saveAccessoryInspectionRate(payload) {
   );
 }
 
+export async function getAccessoryInspectionStatus(ctpgdId) {
+  const id = Number(ctpgdId);
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return { success: false, data: null };
+  }
+  return getJson(
+    `/api/material-inspection/status?ctpgdId=${encodeURIComponent(id)}`,
+  );
+}
+
 export async function updateHuongXuLy(Option, CTPGDId) {
   return postJson(
     "/api/material-inspection/wh_KiemPhuLieu_CapNhatHuongXuLy_Mobile",

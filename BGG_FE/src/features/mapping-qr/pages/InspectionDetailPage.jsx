@@ -829,6 +829,7 @@ export default function InspectionDetailPage() {
                               navigate(`/accessory-quality-inspection`, {
                                 state: {
                                   item,
+                                  cartonMaterials: listFilter,
                                   maPhieu,
                                   pgdId: pgdId,
                                 },

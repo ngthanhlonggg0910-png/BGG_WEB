@@ -3,9 +3,18 @@ import type {
   MaterialInspectionAccessoryDefect,
 } from '../../../domain/entities/material-inspection.entity.js';
 
+export class AccessoryInspectionStatusData {
+  CTPGDId: number;
+  LoaiTiLe: string | null;
+  TiLe: number | null;
+  SLKiem: number | null;
+  ChoXuLy: boolean | null;
+}
+
 export class wh_chitietphieugiamdinh_capnhat_tilekiem_ResponseDTO {
   success: boolean;
   message: string;
+  data?: AccessoryInspectionStatusData | null;
 }
 
 export class lib_DSLoi_PhuLieu_ResponseDTO {

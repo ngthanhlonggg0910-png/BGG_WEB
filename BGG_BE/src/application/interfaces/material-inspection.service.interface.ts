@@ -47,6 +47,10 @@ export interface IMaterialInspectionService {
     dto: wh_chitietphieugiamdinh_capnhat_tilekiem_RequestDTO,
   ): Promise<wh_chitietphieugiamdinh_capnhat_tilekiem_ResponseDTO>;
 
+  getInspectionStatusByCtpgdId(
+    ctpGdId: number,
+  ): Promise<wh_chitietphieugiamdinh_capnhat_tilekiem_ResponseDTO>;
+
   updateHuongXuLy(
     dto: wh_KiemPhuLieu_CapNhatHuongXuLy_Mobile_RequestDTO,
   ): Promise<wh_KiemPhuLieu_CapNhatHuongXuLy_Mobile_ResponseDTO>;

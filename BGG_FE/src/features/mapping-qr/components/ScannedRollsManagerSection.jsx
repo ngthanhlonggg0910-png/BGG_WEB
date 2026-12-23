@@ -11,6 +11,8 @@ import {
   QrCode,
   CheckCircle2,
   AlertTriangle,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import {
   deleteScannedRoll,
@@ -60,11 +62,16 @@ export default function ScannedRollsManagerSection({
   qrTrangMapping = "",
   showMaterialHeader = true,
   sectionTitle = "Danh sách tem / gói trong thùng",
+  collapsible = false,
+  defaultCollapsed = false,
   onScan,
   onRollsChanged,
 }) {
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(
+    () => Boolean(collapsible && defaultCollapsed),
+  );
 
   // Update single roll quantity modal state
   const [rollToUpdate, setRollToUpdate] = useState(null);
@@ -457,14 +464,36 @@ export default function ScannedRollsManagerSection({
         </section>
       ) : (
         <section className="overflow-hidden rounded-2xl border border-egmf-border bg-white shadow-egmf-card">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-egmf-border-subtle bg-egmf-surface-subtle px-4 py-3.5 sm:px-5">
+          <div
+            role={collapsible ? "button" : undefined}
+            tabIndex={collapsible ? 0 : undefined}
+            aria-expanded={collapsible ? !isCollapsed : undefined}
+            onClick={
+              collapsible ? () => setIsCollapsed((prev) => !prev) : undefined
+            }
+            onKeyDown={
+              collapsible
+                ? (e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setIsCollapsed((prev) => !prev);
+                    }
+                  }
+                : undefined
+            }
+            className={`flex flex-wrap items-center justify-between gap-3 border-b border-egmf-border-subtle bg-egmf-surface-subtle px-4 py-3.5 sm:px-5 ${
+              collapsible
+                ? "cursor-pointer select-none transition hover:bg-egmf-primary-tint/60"
+                : ""
+            }`}
+          >
             <div className="flex items-center gap-2.5">
-              <span className="grid size-8 place-items-center rounded-lg bg-egmf-primary-soft text-egmf-primary">
+              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-egmf-primary-soft text-egmf-primary">
                 <Boxes size={17} strokeWidth={2.3} />
               </span>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="m-0 text-base font-extrabold text-egmf-ink">
+                  <h2 className="m-0 text-sm font-extrabold text-egmf-ink sm:text-base">
                     {sectionTitle}
                   </h2>
                   {qrTrangMapping && (
@@ -479,12 +508,31 @@ export default function ScannedRollsManagerSection({
                 </p>
               </div>
             </div>
-            <span className="rounded-full bg-egmf-primary-soft px-3 py-1 text-xs font-extrabold text-egmf-primary">
-              {list.length} tem
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-egmf-primary-soft px-3 py-1 text-xs font-extrabold text-egmf-primary">
+                {list.length} tem
+              </span>
+              {collapsible && (
+                <span className="inline-flex items-center gap-1 rounded-xl border border-egmf-primary-border bg-white px-2.5 py-1 text-xs font-extrabold text-egmf-primary shadow-2xs">
+                  <Scissors size={13} />
+                  <span>{isCollapsed ? "Sửa SL / Tách tem" : "Thu gọn"}</span>
+                  {isCollapsed ? (
+                    <ChevronDown size={15} />
+                  ) : (
+                    <ChevronUp size={15} />
+                  )}
+                </span>
+              )}
+            </div>
           </div>
 
-          <div className="grid grid-cols-3 divide-x divide-egmf-primary-border-soft border-b border-egmf-primary-border-soft bg-egmf-primary-tint">
+          <div
+            className={`grid grid-cols-3 divide-x divide-egmf-primary-border-soft bg-egmf-primary-tint ${
+              !collapsible || !isCollapsed
+                ? "border-b border-egmf-primary-border-soft"
+                : ""
+            }`}
+          >
             <div className="min-w-0 px-2 py-2.5 text-center">
               <p className="m-0 text-[11px] font-semibold text-egmf-muted">
                 SL chứng từ
@@ -511,15 +559,17 @@ export default function ScannedRollsManagerSection({
             </div>
           </div>
 
-          <div className="p-4 sm:p-5">
-            {loading ? (
-              <div className="py-8 text-center text-sm font-semibold text-egmf-muted">
-                Đang tải danh sách tem trong thùng...
-              </div>
-            ) : (
-              renderRollCards()
-            )}
-          </div>
+          {(!collapsible || !isCollapsed) && (
+            <div className="p-4 sm:p-5">
+              {loading ? (
+                <div className="py-8 text-center text-sm font-semibold text-egmf-muted">
+                  Đang tải danh sách tem trong thùng...
+                </div>
+              ) : (
+                renderRollCards()
+              )}
+            </div>
+          )}
         </section>
       )}
 
