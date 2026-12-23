@@ -32,6 +32,7 @@ import MappingQrMaterialDetailPage from "../features/mapping-qr/pages/MappingQrM
 import AccessoryPickingPage from "../features/picking-order/pages/AccessoryPickingPage";
 import AccessoryInspectionListPage from "../features/accessory-inspection/page/AccessoryInspectionListPage";
 import AccessoryQualityInspectionPage from "../features/accessory-inspection/page/AccessoryQualityInspectionPage";
+import AccessoryDefectCatalogPage from "../features/accessory-inspection/page/AccessoryDefectCatalogPage";
 import MaterialReceiptListPage from "../features/material-receipt/pages/MaterialReceiptListPage";
 import MaterialReceiptDetailPage from "../features/material-receipt/pages/MaterialReceiptDetailPage";
 import SampleInspectionPage from "../features/technical-department/pages/SampleInspectionPage";
@@ -321,6 +322,15 @@ export default function AppRouter() {
           element={
             <PrivateRoute>
               <AccessoryQualityInspectionPage />
+            </PrivateRoute>
+          }
+        />
+
+        <Route
+          path="/accessory-defect-catalog"
+          element={
+            <PrivateRoute>
+              <AccessoryDefectCatalogPage />
             </PrivateRoute>
           }
         />

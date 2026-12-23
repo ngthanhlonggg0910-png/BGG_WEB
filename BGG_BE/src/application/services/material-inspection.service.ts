@@ -6,12 +6,16 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type {
+  CreateAccessoryDefectCatalogRequestDTO,
+  UpdateAccessoryDefectCatalogRequestDTO,
   wh_chitietphieugiamdinh_capnhat_tilekiem_RequestDTO,
   wh_KiemPhuLieu_CapNhatHuongXuLy_Mobile_RequestDTO,
   wh_PhieuGiamDinh_CapNhatTrangThai_RequestDTO,
   wh_UpdateOrInsertKiemPhuLieu_KhaiBaoLoiPL_Mobile_RequestDTO,
 } from '../dtos/material-inspection/material-inspection-request.dto.js';
 import type {
+  AccessoryDefectCatalogDeleteResponseDTO,
+  AccessoryDefectCatalogMutationResponseDTO,
   WH_ChiTietPhieuGiamDinh_KiemPhuLieu_Delete_ResponseDTO,
   WH_ChiTietPhieuGiamDinh_KiemPhuLieu_ResponseDTO,
   wh_chitietphieugiamdinh_capnhat_tilekiem_ResponseDTO,
@@ -38,6 +42,118 @@ export class MaterialInspectionService implements IMaterialInspectionService {
       success: true,
       message: 'Lấy danh sách lỗi phụ liệu thành công',
       data,
+    };
+  }
+
+  async getAllAccessoryDefectsCatalog(): Promise<lib_DSLoi_PhuLieu_ResponseDTO> {
+    const data =
+      await this.materialInspectionRepository.getAllAccessoryDefectsCatalog();
+
+    return {
+      success: true,
+      message: 'Lấy toàn bộ danh mục lỗi phụ liệu thành công',
+      data,
+    };
+  }
+
+  private normalizeCatalogPayload(
+    dto: CreateAccessoryDefectCatalogRequestDTO,
+  ) {
+    const maLoi = String(dto?.MaLoi ?? '').trim();
+    const tenLoi = String(dto?.TenLoi ?? '').trim();
+    const rawEn = dto?.TenLoiEN != null ? String(dto.TenLoiEN).trim() : '';
+
+    if (!maLoi || maLoi.length > 50) {
+      throw new BadRequestException(
+        'Mã lỗi là bắt buộc và tối đa 50 ký tự.',
+      );
+    }
+    if (!tenLoi || tenLoi.length > 500) {
+      throw new BadRequestException(
+        'Tên lỗi là bắt buộc và tối đa 500 ký tự.',
+      );
+    }
+    if (rawEn.length > 500) {
+      throw new BadRequestException(
+        'Tên lỗi tiếng Anh tối đa 500 ký tự.',
+      );
+    }
+
+    return {
+      maLoi,
+      tenLoi,
+      tenLoiEN: rawEn ? rawEn : null,
+      nhe: Boolean(dto?.Nhe),
+      nang: Boolean(dto?.Nang),
+      nghiemTrong: Boolean(dto?.NghiemTrong),
+      isActive: dto?.IsActive === undefined ? true : Boolean(dto.IsActive),
+    };
+  }
+
+  async createAccessoryDefectCatalog(
+    dto: CreateAccessoryDefectCatalogRequestDTO,
+  ): Promise<AccessoryDefectCatalogMutationResponseDTO> {
+    const normalized = this.normalizeCatalogPayload(dto);
+    const data =
+      await this.materialInspectionRepository.createAccessoryDefectCatalog(
+        normalized,
+      );
+
+    return {
+      success: true,
+      message: `Đã thêm mã lỗi [${data.MaLoi}] thành công`,
+      data,
+    };
+  }
+
+  async updateAccessoryDefectCatalog(
+    dto: UpdateAccessoryDefectCatalogRequestDTO,
+  ): Promise<AccessoryDefectCatalogMutationResponseDTO> {
+    const id = Number(dto?.Id);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      throw new BadRequestException('Id danh mục lỗi không hợp lệ.');
+    }
+
+    const normalized = this.normalizeCatalogPayload(dto);
+    const data =
+      await this.materialInspectionRepository.updateAccessoryDefectCatalog({
+        id,
+        ...normalized,
+      });
+
+    return {
+      success: true,
+      message: `Đã cập nhật mã lỗi [${data.MaLoi}] thành công`,
+      data,
+    };
+  }
+
+  async deleteAccessoryDefectCatalog(
+    id: number,
+  ): Promise<AccessoryDefectCatalogDeleteResponseDTO> {
+    const parsedId = Number(id);
+    if (!Number.isSafeInteger(parsedId) || parsedId <= 0) {
+      throw new BadRequestException('Id danh mục lỗi không hợp lệ.');
+    }
+
+    const result =
+      await this.materialInspectionRepository.deleteAccessoryDefectCatalog(
+        parsedId,
+      );
+
+    if (result.deactivated) {
+      return {
+        success: true,
+        deactivated: true,
+        message:
+          'Mã lỗi đã có dữ liệu kiểm thực tế nên được chuyển sang trạng thái Ngừng sử dụng.',
+      };
+    }
+
+    return {
+      success: true,
+      deactivated: false,
+      message: 'Đã xóa mã lỗi khỏi danh mục thành công',
     };
   }
 

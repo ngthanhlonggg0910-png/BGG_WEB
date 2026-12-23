@@ -1,10 +1,14 @@
 import type {
+  CreateAccessoryDefectCatalogRequestDTO,
+  UpdateAccessoryDefectCatalogRequestDTO,
   wh_chitietphieugiamdinh_capnhat_tilekiem_RequestDTO,
   wh_KiemPhuLieu_CapNhatHuongXuLy_Mobile_RequestDTO,
   wh_PhieuGiamDinh_CapNhatTrangThai_RequestDTO,
   wh_UpdateOrInsertKiemPhuLieu_KhaiBaoLoiPL_Mobile_RequestDTO,
 } from '../dtos/material-inspection/material-inspection-request.dto.js';
 import type {
+  AccessoryDefectCatalogDeleteResponseDTO,
+  AccessoryDefectCatalogMutationResponseDTO,
   WH_ChiTietPhieuGiamDinh_KiemPhuLieu_Delete_ResponseDTO,
   WH_ChiTietPhieuGiamDinh_KiemPhuLieu_ResponseDTO,
   wh_chitietphieugiamdinh_capnhat_tilekiem_ResponseDTO,
@@ -16,6 +20,20 @@ import type {
 
 export interface IMaterialInspectionService {
   getAccessoryDefects(): Promise<lib_DSLoi_PhuLieu_ResponseDTO>;
+
+  getAllAccessoryDefectsCatalog(): Promise<lib_DSLoi_PhuLieu_ResponseDTO>;
+
+  createAccessoryDefectCatalog(
+    dto: CreateAccessoryDefectCatalogRequestDTO,
+  ): Promise<AccessoryDefectCatalogMutationResponseDTO>;
+
+  updateAccessoryDefectCatalog(
+    dto: UpdateAccessoryDefectCatalogRequestDTO,
+  ): Promise<AccessoryDefectCatalogMutationResponseDTO>;
+
+  deleteAccessoryDefectCatalog(
+    id: number,
+  ): Promise<AccessoryDefectCatalogDeleteResponseDTO>;
 
   getDeclaredAccessoryDefects(
     ctpgdId?: number,

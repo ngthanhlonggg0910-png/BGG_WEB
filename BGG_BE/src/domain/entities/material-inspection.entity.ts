@@ -1,6 +1,8 @@
 import { IsString } from 'class-validator';
 
 export class MaterialAccessoryDefect {
+  Id?: number;
+
   @IsString()
   MaLoi: string;
 
@@ -11,6 +13,8 @@ export class MaterialAccessoryDefect {
   Nhe?: boolean;
   Nang?: boolean;
   NghiemTrong?: boolean;
+  IsActive?: boolean;
+  SoLanSuDung?: number;
 }
 
 export class MaterialInspectionAccessoryDefect {

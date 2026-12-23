@@ -194,28 +194,39 @@ export default function AccessoryInspectionListPage() {
     <MainLayout screenTitle="Kiểm phụ liệu">
       <main className="min-h-full bg-egmf-surface px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
         <section className="mx-auto w-full max-w-4xl space-y-3.5 sm:space-y-4">
-          {/* Chuyển chế độ: Quét tem thùng (Mặc định) vs Theo thời gian */}
-          <nav
-            aria-label="Chế độ tra cứu kiểm phụ liệu"
-            className="grid w-full max-w-md grid-cols-2 rounded-xl border border-egmf-primary-border-soft bg-white p-1.5 shadow-[0_3px_10px_rgba(37,99,235,0.07)]"
-          >
+          {/* Chuyển chế độ: Quét tem thùng (Mặc định) vs Theo thời gian + Nút Quản lý Danh mục lỗi */}
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <nav
+              aria-label="Chế độ tra cứu kiểm phụ liệu"
+              className="grid w-full max-w-md grid-cols-2 rounded-xl border border-egmf-primary-border-soft bg-white p-1.5 shadow-[0_3px_10px_rgba(37,99,235,0.07)]"
+            >
+              <button
+                type="button"
+                onClick={() => setActiveMode("carton")}
+                className="flex min-h-10 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-egmf-primary to-blue-500 px-2.5 text-center text-xs font-bold text-white shadow-[0_4px_10px_rgba(37,99,235,0.22)] sm:text-sm"
+              >
+                <ScanBarcode size={17} strokeWidth={2.3} />
+                <span>Quét tem thùng</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveMode("time")}
+                className="flex min-h-10 items-center justify-center gap-2 rounded-lg px-2.5 text-center text-xs font-bold text-egmf-ink-soft transition-all duration-200 hover:bg-egmf-primary-tint hover:text-egmf-primary-strong sm:text-sm"
+              >
+                <SlidersHorizontal size={17} strokeWidth={2.3} />
+                <span>Theo thời gian</span>
+              </button>
+            </nav>
+
             <button
               type="button"
-              onClick={() => setActiveMode("carton")}
-              className="flex min-h-10 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-egmf-primary to-blue-500 px-2.5 text-center text-xs font-bold text-white shadow-[0_4px_10px_rgba(37,99,235,0.22)] sm:text-sm"
+              onClick={() => navigate("/accessory-defect-catalog")}
+              className="inline-flex min-h-11 shrink-0 touch-manipulation items-center justify-center gap-1.5 rounded-xl border border-egmf-primary-border bg-white px-3.5 text-xs font-extrabold text-egmf-primary shadow-2xs transition hover:bg-egmf-primary-tint active:scale-95 sm:text-sm"
             >
-              <ScanBarcode size={17} strokeWidth={2.3} />
-              <span>Quét tem thùng</span>
+              <ClipboardList size={17} strokeWidth={2.3} />
+              <span>Danh mục lỗi</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setActiveMode("time")}
-              className="flex min-h-10 items-center justify-center gap-2 rounded-lg px-2.5 text-center text-xs font-bold text-egmf-ink-soft transition-all duration-200 hover:bg-egmf-primary-tint hover:text-egmf-primary-strong sm:text-sm"
-            >
-              <SlidersHorizontal size={17} strokeWidth={2.3} />
-              <span>Theo thời gian</span>
-            </button>
-          </nav>
+          </div>
 
           {/* Ô Quét / Nhập mã Tem thùng GPA */}
           <form

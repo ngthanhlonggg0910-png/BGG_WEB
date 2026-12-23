@@ -5,10 +5,13 @@ import {
   ListChecks,
   PackageSearch,
   Search,
+  Settings2,
   X,
 } from "lucide-react";
+import { Modal } from "antd";
 import MainLayout from "../../../layouts/MainLayout/MainLayout";
 import DeclaredAccessoryDefectCard from "../components/DeclaredAccessoryDefectCard";
+import AccessoryDefectCatalogPanel from "../components/AccessoryDefectCatalogPanel";
 import ScannedRollsManagerSection from "../../mapping-qr/components/ScannedRollsManagerSection";
 import InspectionConfirmActions from "../../mapping-qr/components/InspectionConfirmActions";
 import { useLocation } from "react-router-dom";
@@ -108,6 +111,7 @@ export default function AccessoryQualityInspectionPage() {
   const [pendingDefectQuantity, setPendingDefectQuantity] = useState("");
   const [defectSearchKeyword, setDefectSearchKeyword] = useState("");
   const [isSavingDefect, setIsSavingDefect] = useState(false);
+  const [isCatalogModalOpen, setIsCatalogModalOpen] = useState(false);
   const defectRequestInFlightRef = useRef(false);
   const [processingAction, setProcessingAction] = useState(null);
   const [isInspectionRateModalOpen, setIsInspectionRateModalOpen] =
@@ -258,15 +262,8 @@ export default function AccessoryQualityInspectionPage() {
     }
   };
 
-  //Lấy danh sách lỗi
-  const handleSelectDefect = async () => {
-    defectRequestInFlightRef.current = false;
-    setIsDefectModalOpen(true);
-    setPendingDefectCode("");
-    setPendingDefectQuantity("");
-    setDefectSearchKeyword("");
+  const loadDefectOptions = async () => {
     setIsLoadingDefects(true);
-
     try {
       const response = await getAccessoryDefects();
 
@@ -282,6 +279,16 @@ export default function AccessoryQualityInspectionPage() {
     } finally {
       setIsLoadingDefects(false);
     }
+  };
+
+  //Lấy danh sách lỗi
+  const handleSelectDefect = async () => {
+    defectRequestInFlightRef.current = false;
+    setIsDefectModalOpen(true);
+    setPendingDefectCode("");
+    setPendingDefectQuantity("");
+    setDefectSearchKeyword("");
+    await loadDefectOptions();
   };
 
   //Đóng modal
@@ -698,21 +705,31 @@ export default function AccessoryQualityInspectionPage() {
               className="w-full max-w-md overflow-hidden rounded-2xl border border-egmf-border bg-white shadow-[0_24px_56px_rgba(15,23,42,.22)]"
               onClick={(event) => event.stopPropagation()}
             >
-              <header className="flex items-start gap-3 border-b border-egmf-border-subtle bg-egmf-surface-subtle px-5 py-4">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-egmf-primary-soft text-egmf-primary">
-                  <AlertCircle size={20} strokeWidth={2.3} />
-                </span>
-                <div className="min-w-0">
-                  <h2
-                    id="defect-modal-title"
-                    className="m-0 text-base font-extrabold text-egmf-ink"
-                  >
-                    Khai báo lỗi phụ liệu
-                  </h2>
-                  <p className="m-0 mt-0.5 text-xs text-egmf-muted">
-                    Chọn loại lỗi và nhập số lượng lỗi thực tế.
-                  </p>
+              <header className="flex items-start justify-between gap-3 border-b border-egmf-border-subtle bg-egmf-surface-subtle px-5 py-4">
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-egmf-primary-soft text-egmf-primary">
+                    <AlertCircle size={20} strokeWidth={2.3} />
+                  </span>
+                  <div className="min-w-0">
+                    <h2
+                      id="defect-modal-title"
+                      className="m-0 text-base font-extrabold text-egmf-ink"
+                    >
+                      Khai báo lỗi phụ liệu
+                    </h2>
+                    <p className="m-0 mt-0.5 text-xs text-egmf-muted">
+                      Chọn loại lỗi và nhập số lượng lỗi thực tế.
+                    </p>
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setIsCatalogModalOpen(true)}
+                  className="inline-flex shrink-0 touch-manipulation items-center gap-1 rounded-xl border border-egmf-primary-border bg-white px-2.5 py-1.5 text-xs font-extrabold text-egmf-primary shadow-2xs transition hover:bg-egmf-primary-tint active:scale-95"
+                >
+                  <Settings2 size={14} />
+                  <span>Danh mục lỗi</span>
+                </button>
               </header>
 
               <div className="space-y-4 p-5">
@@ -953,6 +970,40 @@ export default function AccessoryQualityInspectionPage() {
           </div>
         )}
 
+        <Modal
+          open={isCatalogModalOpen}
+          onCancel={() => setIsCatalogModalOpen(false)}
+          footer={null}
+          closeIcon={null}
+          centered
+          width="min(860px, calc(100vw - 16px))"
+          styles={{
+            content: { overflow: "hidden", padding: 0, borderRadius: 20 },
+            body: { padding: 0 },
+          }}
+        >
+          <div className="flex max-h-[88dvh] flex-col bg-egmf-surface">
+            <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 sm:px-5">
+              <span className="text-sm font-extrabold text-slate-900 sm:text-base">
+                Quản lý danh mục lỗi phụ liệu
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsCatalogModalOpen(false)}
+                aria-label="Đóng quản lý danh mục lỗi"
+                className="grid size-9 place-items-center rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200"
+              >
+                <X size={18} />
+              </button>
+            </header>
+            <div className="min-h-0 flex-1 overflow-y-auto p-3.5 sm:p-5">
+              <AccessoryDefectCatalogPanel
+                compact
+                onCatalogChanged={loadDefectOptions}
+              />
+            </div>
+          </div>
+        </Modal>
       </div>
     </MainLayout>
   );

@@ -27,3 +27,21 @@ export class wh_UpdateOrInsertKiemPhuLieu_KhaiBaoLoiPL_Mobile_RequestDTO {
   SoLuongLoi: number;
   TenNguoiTao: string;
 }
+
+export class CreateAccessoryDefectCatalogRequestDTO {
+  MaLoi: string;
+  TenLoi: string;
+  TenLoiEN?: string | null;
+  Nhe?: boolean;
+  Nang?: boolean;
+  NghiemTrong?: boolean;
+  IsActive?: boolean;
+}
+
+export class UpdateAccessoryDefectCatalogRequestDTO extends CreateAccessoryDefectCatalogRequestDTO {
+  Id: number;
+}
+
+export class DeleteAccessoryDefectCatalogRequestDTO {
+  Id: number;
+}

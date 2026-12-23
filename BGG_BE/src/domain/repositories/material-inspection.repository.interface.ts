@@ -6,6 +6,33 @@ import type {
 export interface IMaterialInspectionRepository {
   getAccessoryDefects(): Promise<MaterialAccessoryDefect[]>;
 
+  getAllAccessoryDefectsCatalog(): Promise<MaterialAccessoryDefect[]>;
+
+  createAccessoryDefectCatalog(input: {
+    maLoi: string;
+    tenLoi: string;
+    tenLoiEN: string | null;
+    nhe: boolean;
+    nang: boolean;
+    nghiemTrong: boolean;
+    isActive: boolean;
+  }): Promise<MaterialAccessoryDefect>;
+
+  updateAccessoryDefectCatalog(input: {
+    id: number;
+    maLoi: string;
+    tenLoi: string;
+    tenLoiEN: string | null;
+    nhe: boolean;
+    nang: boolean;
+    nghiemTrong: boolean;
+    isActive: boolean;
+  }): Promise<MaterialAccessoryDefect>;
+
+  deleteAccessoryDefectCatalog(
+    id: number,
+  ): Promise<{ deleted: boolean; deactivated: boolean }>;
+
   getDeclaredAccessoryDefects(
     ctpgdId?: number,
   ): Promise<MaterialInspectionAccessoryDefect[]>;

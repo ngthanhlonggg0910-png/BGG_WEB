@@ -1,4 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import sql from 'mssql';
 import type {
   MaterialAccessoryDefect,
@@ -15,18 +20,276 @@ export class MaterialInspectionRepository implements IMaterialInspectionReposito
     const pool = await this.databaseService.getPool();
     const result = await pool.request().query(`
       SELECT
+        Id,
         MaLoi,
         TenLoi,
         TenLoiEN,
         CAST(ISNULL(Nhe, 0) AS BIT) AS Nhe,
         CAST(ISNULL(Nang, 0) AS BIT) AS Nang,
-        CAST(ISNULL(NghiemTrong, 0) AS BIT) AS NghiemTrong
+        CAST(ISNULL(NghiemTrong, 0) AS BIT) AS NghiemTrong,
+        CAST(ISNULL(IsActive, 1) AS BIT) AS IsActive
       FROM dbo.Lib_DSLoi_PhuLieu
       WHERE ISNULL(IsActive, 1) = 1
       ORDER BY MaLoi ASC
     `);
 
     return result.recordset;
+  }
+
+  async getAllAccessoryDefectsCatalog(): Promise<MaterialAccessoryDefect[]> {
+    const pool = await this.databaseService.getPool();
+    const result = await pool.request().query(`
+      SELECT
+        a.Id,
+        a.MaLoi,
+        a.TenLoi,
+        a.TenLoiEN,
+        CAST(ISNULL(a.Nhe, 0) AS BIT) AS Nhe,
+        CAST(ISNULL(a.Nang, 0) AS BIT) AS Nang,
+        CAST(ISNULL(a.NghiemTrong, 0) AS BIT) AS NghiemTrong,
+        CAST(ISNULL(a.IsActive, 1) AS BIT) AS IsActive,
+        ISNULL(u.SoLanSuDung, 0) AS SoLanSuDung
+      FROM dbo.Lib_DSLoi_PhuLieu a
+      OUTER APPLY (
+        SELECT COUNT(1) AS SoLanSuDung
+        FROM dbo.WH_ChiTietPhieuGiamDinh_KiemPhuLieu b
+        WHERE b.MaLoi = a.MaLoi
+      ) u
+      ORDER BY ISNULL(a.IsActive, 1) DESC, a.MaLoi ASC, a.Id ASC
+    `);
+
+    return (result.recordset || []).map((row) => ({
+      Id: Number(row.Id),
+      MaLoi: String(row.MaLoi ?? ''),
+      TenLoi: String(row.TenLoi ?? ''),
+      TenLoiEN: row.TenLoiEN != null ? String(row.TenLoiEN) : null,
+      Nhe: Boolean(row.Nhe),
+      Nang: Boolean(row.Nang),
+      NghiemTrong: Boolean(row.NghiemTrong),
+      IsActive: Boolean(row.IsActive),
+      SoLanSuDung: Number(row.SoLanSuDung ?? 0),
+    }));
+  }
+
+  async createAccessoryDefectCatalog(input: {
+    maLoi: string;
+    tenLoi: string;
+    tenLoiEN: string | null;
+    nhe: boolean;
+    nang: boolean;
+    nghiemTrong: boolean;
+    isActive: boolean;
+  }): Promise<MaterialAccessoryDefect> {
+    const pool = await this.databaseService.getPool();
+
+    const dup = await pool
+      .request()
+      .input('MaLoi', sql.NVarChar(50), input.maLoi)
+      .query(`
+        SELECT TOP 1 Id, MaLoi
+        FROM dbo.Lib_DSLoi_PhuLieu
+        WHERE UPPER(LTRIM(RTRIM(ISNULL(MaLoi, N'')))) = UPPER(LTRIM(RTRIM(@MaLoi)))
+      `);
+
+    if (dup.recordset.length > 0) {
+      throw new ConflictException(
+        `Mã lỗi [${input.maLoi}] đã tồn tại trong danh mục.`,
+      );
+    }
+
+    const res = await pool
+      .request()
+      .input('MaLoi', sql.NVarChar(50), input.maLoi)
+      .input('TenLoi', sql.NVarChar(500), input.tenLoi)
+      .input('TenLoiEN', sql.NVarChar(500), input.tenLoiEN)
+      .input('Nhe', sql.Bit, input.nhe)
+      .input('Nang', sql.Bit, input.nang)
+      .input('NghiemTrong', sql.Bit, input.nghiemTrong)
+      .input('IsActive', sql.Bit, input.isActive)
+      .query(`
+        INSERT INTO dbo.Lib_DSLoi_PhuLieu (
+          MaLoi, TenLoi, TenLoiEN, Nhe, Nang, NghiemTrong, IsActive
+        )
+        VALUES (
+          @MaLoi, @TenLoi, @TenLoiEN, @Nhe, @Nang, @NghiemTrong, @IsActive
+        );
+        SELECT CAST(SCOPE_IDENTITY() AS BIGINT) AS NewId;
+      `);
+
+    const newId = Number(res.recordset[0]?.NewId);
+    return {
+      Id: newId,
+      MaLoi: input.maLoi,
+      TenLoi: input.tenLoi,
+      TenLoiEN: input.tenLoiEN,
+      Nhe: input.nhe,
+      Nang: input.nang,
+      NghiemTrong: input.nghiemTrong,
+      IsActive: input.isActive,
+      SoLanSuDung: 0,
+    };
+  }
+
+  async updateAccessoryDefectCatalog(input: {
+    id: number;
+    maLoi: string;
+    tenLoi: string;
+    tenLoiEN: string | null;
+    nhe: boolean;
+    nang: boolean;
+    nghiemTrong: boolean;
+    isActive: boolean;
+  }): Promise<MaterialAccessoryDefect> {
+    const pool = await this.databaseService.getPool();
+    const tx = new sql.Transaction(pool);
+
+    await tx.begin(sql.ISOLATION_LEVEL.READ_COMMITTED);
+    try {
+      const existingRes = await new sql.Request(tx)
+        .input('Id', sql.BigInt, input.id)
+        .query(`
+          SELECT TOP 1 Id, LTRIM(RTRIM(ISNULL(MaLoi, N''))) AS OldMaLoi
+          FROM dbo.Lib_DSLoi_PhuLieu WITH (UPDLOCK, HOLDLOCK)
+          WHERE Id = @Id
+        `);
+
+      if (!existingRes.recordset.length) {
+        throw new NotFoundException(
+          `Không tìm thấy danh mục lỗi phụ liệu có Id = ${input.id}`,
+        );
+      }
+
+      const oldMaLoi = String(existingRes.recordset[0].OldMaLoi || '');
+
+      const dup = await new sql.Request(tx)
+        .input('Id', sql.BigInt, input.id)
+        .input('MaLoi', sql.NVarChar(50), input.maLoi)
+        .query(`
+          SELECT TOP 1 Id
+          FROM dbo.Lib_DSLoi_PhuLieu
+          WHERE Id <> @Id
+            AND UPPER(LTRIM(RTRIM(ISNULL(MaLoi, N'')))) = UPPER(LTRIM(RTRIM(@MaLoi)))
+        `);
+
+      if (dup.recordset.length > 0) {
+        throw new ConflictException(
+          `Mã lỗi [${input.maLoi}] đã tồn tại ở dòng khác trong danh mục.`,
+        );
+      }
+
+      await new sql.Request(tx)
+        .input('Id', sql.BigInt, input.id)
+        .input('MaLoi', sql.NVarChar(50), input.maLoi)
+        .input('TenLoi', sql.NVarChar(500), input.tenLoi)
+        .input('TenLoiEN', sql.NVarChar(500), input.tenLoiEN)
+        .input('Nhe', sql.Bit, input.nhe)
+        .input('Nang', sql.Bit, input.nang)
+        .input('NghiemTrong', sql.Bit, input.nghiemTrong)
+        .input('IsActive', sql.Bit, input.isActive)
+        .query(`
+          UPDATE dbo.Lib_DSLoi_PhuLieu
+          SET MaLoi = @MaLoi,
+              TenLoi = @TenLoi,
+              TenLoiEN = @TenLoiEN,
+              Nhe = @Nhe,
+              Nang = @Nang,
+              NghiemTrong = @NghiemTrong,
+              IsActive = @IsActive
+          WHERE Id = @Id
+        `);
+
+      // Đồng bộ MaLoi trong lịch sử kiểm nếu đổi mã lỗi để không bị đứt liên kết
+      if (oldMaLoi && oldMaLoi !== input.maLoi) {
+        await new sql.Request(tx)
+          .input('OldMaLoi', sql.NVarChar(50), oldMaLoi)
+          .input('NewMaLoi', sql.NVarChar(50), input.maLoi)
+          .query(`
+            UPDATE dbo.WH_ChiTietPhieuGiamDinh_KiemPhuLieu
+            SET MaLoi = @NewMaLoi
+            WHERE MaLoi = @OldMaLoi
+          `);
+      }
+
+      const usageRes = await new sql.Request(tx)
+        .input('MaLoi', sql.NVarChar(50), input.maLoi)
+        .query(`
+          SELECT COUNT(1) AS Cnt
+          FROM dbo.WH_ChiTietPhieuGiamDinh_KiemPhuLieu
+          WHERE MaLoi = @MaLoi
+        `);
+
+      await tx.commit();
+
+      return {
+        Id: input.id,
+        MaLoi: input.maLoi,
+        TenLoi: input.tenLoi,
+        TenLoiEN: input.tenLoiEN,
+        Nhe: input.nhe,
+        Nang: input.nang,
+        NghiemTrong: input.nghiemTrong,
+        IsActive: input.isActive,
+        SoLanSuDung: Number(usageRes.recordset[0]?.Cnt ?? 0),
+      };
+    } catch (err) {
+      await tx.rollback();
+      throw err;
+    }
+  }
+
+  async deleteAccessoryDefectCatalog(
+    id: number,
+  ): Promise<{ deleted: boolean; deactivated: boolean }> {
+    const pool = await this.databaseService.getPool();
+
+    const checkRes = await pool
+      .request()
+      .input('Id', sql.BigInt, id)
+      .query(`
+        SELECT TOP 1
+          a.Id,
+          a.MaLoi,
+          (
+            SELECT COUNT(1)
+            FROM dbo.WH_ChiTietPhieuGiamDinh_KiemPhuLieu b
+            WHERE b.MaLoi = a.MaLoi
+          ) AS SoLanSuDung
+        FROM dbo.Lib_DSLoi_PhuLieu a
+        WHERE a.Id = @Id
+      `);
+
+    if (!checkRes.recordset.length) {
+      throw new NotFoundException(
+        `Không tìm thấy danh mục lỗi phụ liệu có Id = ${id}`,
+      );
+    }
+
+    const soLanSuDung = Number(checkRes.recordset[0].SoLanSuDung ?? 0);
+    if (soLanSuDung > 0) {
+      await pool
+        .request()
+        .input('Id', sql.BigInt, id)
+        .query(`
+          UPDATE dbo.Lib_DSLoi_PhuLieu
+          SET IsActive = 0
+          WHERE Id = @Id
+        `);
+      return { deleted: false, deactivated: true };
+    }
+
+    const delRes = await pool
+      .request()
+      .input('Id', sql.BigInt, id)
+      .query(`
+        DELETE FROM dbo.Lib_DSLoi_PhuLieu
+        WHERE Id = @Id
+      `);
+
+    if ((delRes.rowsAffected[0] ?? 0) === 0) {
+      throw new BadRequestException('Không thể xóa dòng lỗi phụ liệu này.');
+    }
+
+    return { deleted: true, deactivated: false };
   }
 
   async getDeclaredAccessoryDefects(

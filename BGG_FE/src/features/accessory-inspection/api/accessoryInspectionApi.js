@@ -6,6 +6,41 @@ export async function getAccessoryDefects() {
   return postJson("/api/material-inspection/lib_DSLoi_PhuLieu", {});
 }
 
+export async function getAllAccessoryDefectsCatalog() {
+  return getJson("/api/material-inspection/lib_DSLoi_PhuLieu_All");
+}
+
+export async function createAccessoryDefectCatalog(payload) {
+  return postJson("/api/material-inspection/lib_DSLoi_PhuLieu_Create", {
+    MaLoi: payload.MaLoi,
+    TenLoi: payload.TenLoi,
+    TenLoiEN: payload.TenLoiEN ?? null,
+    Nhe: Boolean(payload.Nhe),
+    Nang: Boolean(payload.Nang),
+    NghiemTrong: Boolean(payload.NghiemTrong),
+    IsActive: payload.IsActive === undefined ? true : Boolean(payload.IsActive),
+  });
+}
+
+export async function updateAccessoryDefectCatalog(payload) {
+  return postJson("/api/material-inspection/lib_DSLoi_PhuLieu_Update", {
+    Id: Number(payload.Id),
+    MaLoi: payload.MaLoi,
+    TenLoi: payload.TenLoi,
+    TenLoiEN: payload.TenLoiEN ?? null,
+    Nhe: Boolean(payload.Nhe),
+    Nang: Boolean(payload.Nang),
+    NghiemTrong: Boolean(payload.NghiemTrong),
+    IsActive: payload.IsActive === undefined ? true : Boolean(payload.IsActive),
+  });
+}
+
+export async function deleteAccessoryDefectCatalog(Id) {
+  return postJson("/api/material-inspection/lib_DSLoi_PhuLieu_Delete", {
+    Id: Number(Id),
+  });
+}
+
 export async function saveAccessoryInspectionRate(payload) {
   return postJson(
     "/api/material-inspection/wh_chitietphieugiamdinh_capnhat_tilekiem",

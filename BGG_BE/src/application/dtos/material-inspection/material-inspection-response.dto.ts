@@ -43,3 +43,15 @@ export class wh_UpdateOrInsertKiemPhuLieu_KhaiBaoLoiPL_Mobile_ResponseDTO {
   message: string;
   data: { KetQua: number } | null;
 }
+
+export class AccessoryDefectCatalogMutationResponseDTO {
+  success: boolean;
+  message: string;
+  data: MaterialAccessoryDefect | null;
+}
+
+export class AccessoryDefectCatalogDeleteResponseDTO {
+  success: boolean;
+  message: string;
+  deactivated?: boolean;
+}

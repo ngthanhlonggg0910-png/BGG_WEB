@@ -8,12 +8,16 @@ import {
   Query,
 } from '@nestjs/common';
 import type {
+  CreateAccessoryDefectCatalogRequestDTO,
+  UpdateAccessoryDefectCatalogRequestDTO,
   wh_chitietphieugiamdinh_capnhat_tilekiem_RequestDTO,
   wh_KiemPhuLieu_CapNhatHuongXuLy_Mobile_RequestDTO,
   wh_PhieuGiamDinh_CapNhatTrangThai_RequestDTO,
   wh_UpdateOrInsertKiemPhuLieu_KhaiBaoLoiPL_Mobile_RequestDTO,
 } from '../../application/dtos/material-inspection/material-inspection-request.dto.js';
 import type {
+  AccessoryDefectCatalogDeleteResponseDTO,
+  AccessoryDefectCatalogMutationResponseDTO,
   WH_ChiTietPhieuGiamDinh_KiemPhuLieu_Delete_ResponseDTO,
   WH_ChiTietPhieuGiamDinh_KiemPhuLieu_ResponseDTO,
   wh_chitietphieugiamdinh_capnhat_tilekiem_ResponseDTO,
@@ -34,6 +38,32 @@ export class MaterialInspectionController {
   @Post('lib_DSLoi_PhuLieu')
   getAccessoryDefects(): Promise<lib_DSLoi_PhuLieu_ResponseDTO> {
     return this.materialInspectionService.getAccessoryDefects();
+  }
+
+  @Get('lib_DSLoi_PhuLieu_All')
+  getAllAccessoryDefectsCatalog(): Promise<lib_DSLoi_PhuLieu_ResponseDTO> {
+    return this.materialInspectionService.getAllAccessoryDefectsCatalog();
+  }
+
+  @Post('lib_DSLoi_PhuLieu_Create')
+  createAccessoryDefectCatalog(
+    @Body() dto: CreateAccessoryDefectCatalogRequestDTO,
+  ): Promise<AccessoryDefectCatalogMutationResponseDTO> {
+    return this.materialInspectionService.createAccessoryDefectCatalog(dto);
+  }
+
+  @Post('lib_DSLoi_PhuLieu_Update')
+  updateAccessoryDefectCatalog(
+    @Body() dto: UpdateAccessoryDefectCatalogRequestDTO,
+  ): Promise<AccessoryDefectCatalogMutationResponseDTO> {
+    return this.materialInspectionService.updateAccessoryDefectCatalog(dto);
+  }
+
+  @Post('lib_DSLoi_PhuLieu_Delete')
+  deleteAccessoryDefectCatalog(
+    @Body('Id', ParseIntPipe) id: number,
+  ): Promise<AccessoryDefectCatalogDeleteResponseDTO> {
+    return this.materialInspectionService.deleteAccessoryDefectCatalog(id);
   }
 
   @Get('WH_ChiTietPhieuGiamDinh_KiemPhuLieu')

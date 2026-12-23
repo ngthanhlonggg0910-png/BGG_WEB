@@ -110,6 +110,13 @@ export const menuGroups = [
         icon: ClipboardCheck,
         iconTheme: "bg-emerald-50 text-emerald-600 group-hover:bg-emerald-100",
       },
+      {
+        key: "accessory-defect-catalog",
+        title: "Danh mục lỗi phụ liệu",
+        path: "/accessory-defect-catalog",
+        icon: ClipboardList,
+        iconTheme: "bg-amber-50 text-amber-600 group-hover:bg-amber-100",
+      },
     ],
   },
   {
