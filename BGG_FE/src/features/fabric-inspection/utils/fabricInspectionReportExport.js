@@ -1,28 +1,30 @@
-import * as XLSX from "xlsx";
-
 export const FABRIC_REPORT_TEMPLATES = [
   {
     key: "four_point",
     label: "Hệ thống 4 điểm",
+    subLabel: "Biểu mẫu thường",
     fullLabel: "Biểu mẫu thường - Hệ thống 4 điểm",
     fileSuffix: "4_diem",
   },
   {
     key: "roll_detail",
     label: "Chi tiết cuộn",
-    fullLabel: "Biên bản kiểm vải trong cuộn (Ma trận lỗi)",
+    subLabel: "Ma trận 17 lỗi",
+    fullLabel: "Biên bản kiểm vải trong cuộn",
     fileSuffix: "chi_tiet_cuon",
   },
   {
     key: "combined",
     label: "Biên bản gộp",
+    subLabel: "4 điểm + Cuộn",
     fullLabel: "Biên bản kiểm vải gộp (4 điểm + Chi tiết cuộn)",
     fileSuffix: "gop_4_diem_chi_tiet_cuon",
   },
   {
     key: "korean",
     label: "Nội địa Hàn",
-    fullLabel: "Biểu mẫu nội địa Hàn (Korean Domestic)",
+    subLabel: "Korean Domestic",
+    fullLabel: "Biểu mẫu nội địa Hàn",
     fileSuffix: "noi_dia_han",
   },
 ];
@@ -101,22 +103,6 @@ function escapeHtml(value) {
     .replace(/"/g, "&quot;");
 }
 
-function safeFileName(value) {
-  const cleaned = String(value || "BienBanKiemVai")
-    .replace(/[\\/:*?"<>|\s]+/g, "_")
-    .replace(/_+/g, "_")
-    .replace(/^_|_$/g, "");
-  return cleaned || "BienBanKiemVai";
-}
-
-function safeSheetName(value, fallback) {
-  const cleaned = String(value || fallback || "Sheet1")
-    .replace(/[\\/?*[\]:]+/g, "_")
-    .trim()
-    .slice(0, 31);
-  return cleaned || "Sheet1";
-}
-
 export function chunkRollsForPages(rolls = [], perPage = 5) {
   if (!Array.isArray(rolls) || rolls.length === 0) {
     return [Array.from({ length: perPage }, () => null)];
@@ -128,418 +114,6 @@ export function chunkRollsForPages(rolls = [], perPage = 5) {
     pages.push(slice);
   }
   return pages;
-}
-
-// ======================= EXCEL (.XLSX) BUILDERS =======================
-
-function buildFourPointAoA(data) {
-  const aoa = [];
-  aoa.push(["BÁO CÁO KIỂM TRA NGUYÊN LIỆU THEO HỆ THỐNG 4 ĐIỂM"]);
-  aoa.push(["4 POINT SYSTEM FABRIC INSPECTION REPORT"]);
-  aoa.push([`Số phiếu kiểm: ${data.reportNumber || "—"}`]);
-  aoa.push([]);
-
-  aoa.push([
-    "Buyer / Khách hàng:",
-    data.buyer || "",
-    "",
-    "Style / Mã hàng:",
-    data.style || "",
-    "",
-    "Item # / Chủng loại:",
-    [data.item, data.fabricType].filter(Boolean).join(" - "),
-    "",
-    "Supplier / Nhà cung cấp:",
-    data.supplier || "",
-  ]);
-  aoa.push([
-    "Received date / Ngày về:",
-    formatReportDate(data.receivedDate),
-    "",
-    "Inspector / Người kiểm:",
-    data.inspector || "",
-    "",
-    "Color / Màu:",
-    data.color || "",
-    "",
-    "Received / Inspected qty:",
-    `${data.receivedQuantityText || "0"} / ${data.inspectedQuantityText || "0"} ${data.unit || ""}`.trim(),
-  ]);
-  aoa.push([
-    "No of package / Số kiện:",
-    data.packageCount || 0,
-    "",
-    "Check date / Ngày kiểm:",
-    formatReportDate(data.inspectionDate),
-    "",
-    "Fabric weight standard:",
-    data.fabricWeightStandard
-      ? `${formatReportNumber(data.fabricWeightStandard)} (TOL: ±5%)`
-      : "TOL: ±5%",
-    "",
-    "PO / Invoice - UOM:",
-    [data.purchaseOrder, data.unit].filter(Boolean).join(" / "),
-  ]);
-  aoa.push([]);
-
-  aoa.push([
-    "Num / STT",
-    "Roll No / Số cuộn",
-    "LOT",
-    "Width / Khổ (cm/inch)",
-    "Q'ty on P/L / SL trên tem",
-    "Actual Q'ty / SL thực tế",
-    "Balance / Cân đối",
-    "% Balance / % Cân đối",
-    '1 point (1"-3")',
-    '2 points (3"-6")',
-    '3 points (6"-9")',
-    '4 points (>9")',
-    "Penalty points / Điểm/100Y²",
-    "Total defect point / Tổng điểm",
-    "% Defect / % lỗi",
-    "Pass/Fail / Đạt/K.đạt",
-    "Fabric weight / Trọng lượng",
-    "Weight Pass/Fail",
-    "Water test / Thử nước",
-    "Defect remark / Mẫu lỗi & xử lý",
-  ]);
-
-  for (const roll of data.rolls || []) {
-    aoa.push([
-      roll.sequence,
-      roll.rollNo || "",
-      roll.lot || "",
-      formatRollWidth(roll.widthActualCentimeters, roll.widthActualInches) ||
-        formatRollWidth(roll.widthLabelCentimeters, roll.widthLabelInches),
-      roll.quantityLabel,
-      roll.quantityActual,
-      roll.balance,
-      `${roll.balancePercent}%`,
-      roll.point1Count || "",
-      roll.point2Count || "",
-      roll.point3Count || "",
-      roll.point4Count || "",
-      roll.pointsPer100SquareYards,
-      roll.totalPoints || "",
-      roll.quantityActual > 0 ? `${roll.defectPercentFourPoint}%` : "",
-      formatBilingualResult(roll.fourPointResult),
-      roll.fabricWeight ?? "",
-      formatBilingualResult(roll.fabricWeightResult),
-      roll.waterTest || "",
-      [roll.note, roll.handling].filter(Boolean).join(" / "),
-    ]);
-  }
-
-  aoa.push([
-    "TỔNG",
-    "",
-    "",
-    "",
-    data.totalQuantityLabel,
-    data.totalQuantityActual,
-    data.totalBalance,
-    data.totalQuantityLabel ? `${data.totalBalancePercent}%` : "",
-    data.totalPoint1 || "",
-    data.totalPoint2 || "",
-    data.totalPoint3 || "",
-    data.totalPoint4 || "",
-    data.averagePointsPer100SquareYards,
-    data.totalPoints || "",
-    data.totalQuantityActual > 0 ? `${data.fourPointDefectPercent}%` : "",
-    formatBilingualResult(data.fourPointLotResult),
-    "",
-    "",
-    "",
-    "",
-  ]);
-
-  aoa.push([]);
-  aoa.push([
-    `ĐÁNH GIÁ LOT / LOT RESULT: ${formatBilingualResult(data.fourPointLotResult) || "—"}`,
-    "",
-    "",
-    "",
-    `Tổng điểm bình quân 100Y² = ${formatReportNumber(data.averagePointsPer100SquareYards)} | 100M² = ${formatReportNumber(data.averagePointsPer100SquareMeters)}`,
-  ]);
-  aoa.push([
-    "Lưu ý / Rule: 1 điểm: 1–3 inch; 2 điểm: >3–6 inch; 3 điểm: >6–9 inch; 4 điểm: >9 inch. Cây ĐẠT khi điểm/100Y² ≤ 25.",
-  ]);
-  aoa.push([`Comment / Nhận xét: ${data.comments || ""}`]);
-
-  return aoa;
-}
-
-function buildKoreanAoA(data) {
-  const aoa = [];
-  aoa.push(["FABRIC INSPECTION REPORT - BÁO CÁO KIỂM TRA VẢI (NỘI ĐỊA HÀN)"]);
-  aoa.push([`Số phiếu kiểm: ${data.reportNumber || "—"}`]);
-  aoa.push([]);
-  aoa.push([
-    "Buyer / Khách hàng:",
-    data.buyer || "",
-    "",
-    "Style / Mã hàng:",
-    data.style || "",
-    "",
-    "Item #:",
-    data.item || "",
-    "",
-    "Supplier / NCC:",
-    data.supplier || "",
-  ]);
-  aoa.push([
-    "No of package / Số kiện:",
-    data.packageCount || 0,
-    "",
-    "Color / Màu:",
-    data.color || "",
-    "",
-    "Received date / Ngày về:",
-    formatReportDate(data.receivedDate),
-    "",
-    "Inspection date / Ngày kiểm:",
-    formatReportDate(data.inspectionDate),
-  ]);
-  aoa.push([
-    "Received qty / SL nhận:",
-    data.receivedQuantityText || "",
-    "",
-    "Inspected qty / SL kiểm:",
-    data.inspectedQuantityText || "",
-    "",
-    "PO / Invoice - UOM:",
-    [data.purchaseOrder, data.unit].filter(Boolean).join(" - "),
-    "",
-    "Inspector / Người kiểm:",
-    data.inspector || "",
-  ]);
-  aoa.push([]);
-
-  aoa.push([
-    "No (STT)",
-    "Roll No (Số cuộn)",
-    "LOT",
-    "Width List (Khổ tem)",
-    "Width actual (Khổ thực tế)",
-    "Q'ty NET (SL tem)",
-    "GROSS (Bù lỗi)",
-    "Q'ty actual (SL thực tế)",
-    "Balance (+/-)",
-    "% Balance (% +/-)",
-    "Hole (Thủng, rách)",
-    "Color shading (Loang màu)",
-    "Stain (Vết bóng/ố)",
-    "Dirty (Bẩn)",
-    "Coarse yarn (Lỗi sợi)",
-    "Other defect (Lỗi khác)",
-    "Total (Tổng lỗi)",
-    "Lỗi CTY vải",
-    "% Defect (% lỗi)",
-    "Pass / Fail",
-  ]);
-
-  for (const roll of data.rolls || []) {
-    aoa.push([
-      roll.sequence,
-      roll.rollNo || "",
-      roll.lot || "",
-      roll.widthLabel || "",
-      roll.widthActual || "",
-      roll.quantityLabel,
-      "",
-      roll.quantityActual,
-      roll.balance,
-      `${roll.balancePercent}%`,
-      roll.holeCount || "",
-      roll.colorShadingCount || "",
-      roll.stainCount || "",
-      roll.dirtyCount || "",
-      roll.coarseYarnCount || "",
-      roll.otherDefectCount || "",
-      roll.koreanTotalDefectCount || "",
-      roll.supplierDefectCount || "",
-      roll.quantityActual > 0 ? `${roll.koreanDefectPercent}%` : "",
-      formatBilingualResult(roll.koreanResult),
-    ]);
-  }
-
-  aoa.push([
-    "TỔNG",
-    "",
-    "",
-    "",
-    "",
-    data.totalQuantityLabel,
-    "",
-    data.totalQuantityActual,
-    data.totalBalance,
-    "",
-    (data.rolls || []).reduce((s, r) => s + (r.holeCount || 0), 0) || "",
-    (data.rolls || []).reduce((s, r) => s + (r.colorShadingCount || 0), 0) ||
-      "",
-    (data.rolls || []).reduce((s, r) => s + (r.stainCount || 0), 0) || "",
-    (data.rolls || []).reduce((s, r) => s + (r.dirtyCount || 0), 0) || "",
-    (data.rolls || []).reduce((s, r) => s + (r.coarseYarnCount || 0), 0) || "",
-    (data.rolls || []).reduce((s, r) => s + (r.otherDefectCount || 0), 0) || "",
-    data.koreanTotalDefects || "",
-    data.koreanSupplierDefects || "",
-    data.totalQuantityActual > 0 ? `${data.koreanDefectPercent}%` : "",
-    formatBilingualResult(data.koreanLotResult),
-  ]);
-
-  aoa.push([]);
-  aoa.push([
-    `Tiêu chuẩn: % lỗi = Tổng số lỗi × 0,5 / Số lượng thực tế; ≤ 50%: ĐẠT, > 50%: KHÔNG ĐẠT. Độ ẩm tiêu chuẩn: ≤ ${data.moistureStandard || 5}%.`,
-  ]);
-
-  return aoa;
-}
-
-function buildRollDetailAoA(data) {
-  const aoa = [];
-  aoa.push(["BIÊN BẢN KIỂM VẢI TRONG CUỘN (FABRIC INSPECTION ROLL REPORT)"]);
-  aoa.push([
-    `Số phiếu: ${data.reportNumber || "—"} | Style/Buyer: ${[data.style, data.buyer].filter(Boolean).join(" / ")} | Item: ${data.item || "—"} | Màu: ${data.color || "—"}`,
-  ]);
-  aoa.push([]);
-
-  const rolls = data.rolls || [];
-  const pages = chunkRollsForPages(rolls, 5);
-
-  pages.forEach((pageRolls, pIdx) => {
-    if (pIdx > 0) aoa.push([]);
-    aoa.push([`TRANG CUỘN ${pIdx + 1}/${pages.length}`]);
-
-    const addMetaRow = (label, getter) => {
-      const row = [label];
-      for (const r of pageRolls) {
-        const val = r ? getter(r) : "";
-        row.push(val, "", "", "", "");
-      }
-      aoa.push(row);
-    };
-
-    addMetaRow("Dye Lot # / Lot số", (r) => r.lot || "");
-    addMetaRow("Roll # / Cuộn số", (r) => r.rollNo || "");
-    addMetaRow("Length on B/L / Dài trên bill", (r) => r.quantityLabel ?? "");
-    addMetaRow("Actual length / Dài thực tế", (r) => r.quantityActual ?? "");
-    addMetaRow("Width on bill / Rộng theo bill", (r) =>
-      formatRollWidth(r.widthLabelCentimeters, r.widthLabelInches),
-    );
-    addMetaRow("Actual width / Rộng thực tế", (r) =>
-      formatRollWidth(r.widthActualCentimeters, r.widthActualInches),
-    );
-
-    const ptHeader = ["Defects / Các loại lỗi"];
-    for (let i = 0; i < 5; i += 1) {
-      ptHeader.push("1", "2", "3", "4", "Total");
-    }
-    aoa.push(ptHeader);
-
-    for (const def of FABRIC_REPORT_DEFECT_ROWS) {
-      const row = [def.caption];
-      for (const r of pageRolls) {
-        const b = r?.defectsByKey?.[def.key];
-        row.push(
-          b?.p1 || "",
-          b?.p2 || "",
-          b?.p3 || "",
-          b?.p4 || "",
-          b?.totalPoints || "",
-        );
-      }
-      aoa.push(row);
-    }
-
-    const totalPtRow = ["Total points / Tổng số điểm"];
-    for (const r of pageRolls) {
-      totalPtRow.push(
-        r?.point1Count || "",
-        r?.point2Count || "",
-        r?.point3Count || "",
-        r?.point4Count || "",
-        r?.totalPoints || "",
-      );
-    }
-    aoa.push(totalPtRow);
-
-    addMetaRow(
-      "Total points / 100 yard²",
-      (r) => r.pointsPer100SquareYards ?? "",
-    );
-    addMetaRow("Handfeel / Độ mềm vải", (r) => r.handfeel || "");
-    addMetaRow("Shading / Lệch màu", (r) => r.shading || "");
-    addMetaRow("Actual moisture / Độ ẩm thực tế", (r) =>
-      r.moisture != null
-        ? `${r.moisture}% ${r.moistureResult || ""}`.trim()
-        : "",
-    );
-    addMetaRow("ISP result per roll / Kết quả cuộn", (r) =>
-      formatBilingualResult(r.fourPointResult),
-    );
-  });
-
-  aoa.push([]);
-  aoa.push([
-    `Kết quả kiểm tra lot: ${formatBilingualResult(data.fourPointLotResult) || "—"} | Điểm TB 100Y²: ${formatReportNumber(data.averagePointsPer100SquareYards)} (Chuẩn ≤ 25 điểm) | Tổng lỗi: ${data.totalDefectCount || 0} | Người kiểm: ${data.inspector || ""}`,
-  ]);
-
-  return aoa;
-}
-
-function appendSheetFromAoA(wb, sheetName, aoa) {
-  const ws = XLSX.utils.aoa_to_sheet(aoa);
-  const maxCols = aoa.reduce((m, r) => Math.max(m, r.length), 1);
-  ws["!cols"] = Array.from({ length: maxCols }, (_, colIdx) => ({
-    wch: colIdx === 0 ? 28 : 14,
-  }));
-  XLSX.utils.book_append_sheet(wb, ws, safeSheetName(sheetName, "BienBan"));
-}
-
-export function exportFabricInspectionToExcel(
-  reportData,
-  templateKind = "four_point",
-  { splitSheetsBySlip = false } = {},
-) {
-  if (!reportData) return;
-
-  const wb = XLSX.utils.book_new();
-  const tpl =
-    FABRIC_REPORT_TEMPLATES.find((t) => t.key === templateKind) ||
-    FABRIC_REPORT_TEMPLATES[0];
-
-  const reportsToWrite =
-    splitSheetsBySlip &&
-    Array.isArray(reportData.individualReports) &&
-    reportData.individualReports.length > 1
-      ? reportData.individualReports
-      : [reportData];
-
-  reportsToWrite.forEach((rep, idx) => {
-    const baseName = rep.reportNumber || `Phieu_${idx + 1}`;
-    if (templateKind === "combined") {
-      appendSheetFromAoA(
-        wb,
-        reportsToWrite.length > 1 ? `${baseName}_4D` : "4_Diem",
-        buildFourPointAoA(rep),
-      );
-      appendSheetFromAoA(
-        wb,
-        reportsToWrite.length > 1 ? `${baseName}_Cuon` : "Chi_Tiet_Cuon",
-        buildRollDetailAoA(rep),
-      );
-    } else if (templateKind === "roll_detail") {
-      appendSheetFromAoA(wb, baseName, buildRollDetailAoA(rep));
-    } else if (templateKind === "korean") {
-      appendSheetFromAoA(wb, baseName, buildKoreanAoA(rep));
-    } else {
-      appendSheetFromAoA(wb, baseName, buildFourPointAoA(rep));
-    }
-  });
-
-  const fileName = `Kiem_vai_${tpl.fileSuffix}_${safeFileName(reportData.reportNumber)}.xlsx`;
-  XLSX.writeFile(wb, fileName);
 }
 
 // ======================= PRINT / SAVE AS PDF ENGINE =======================
@@ -558,8 +132,7 @@ function renderHeaderHtml(titleVi, titleEn, reportNumber, metaPairs) {
   return `
     <div class="doc-header">
       <div class="doc-brand">
-        <img src="/brand/bgg-kho-logo.png" alt="BGG" onerror="this.style.display='none'" />
-        <div class="doc-brand-sub">BGG GARMENT</div>
+        <img src="/brand/bgg-report-logo.jpg" alt="BGG" onerror="this.style.display='none'" />
       </div>
       <div class="doc-titles">
         <h1>${escapeHtml(titleVi)}</h1>
@@ -846,10 +419,7 @@ function renderRollDetailPrintSections(data) {
 
   const metaPairs = [
     ["Fabric type / Loại vải", data.fabricType],
-    [
-      "Style / Buyer",
-      [data.style, data.buyer].filter(Boolean).join(" / "),
-    ],
+    ["Style / Buyer", [data.style, data.buyer].filter(Boolean).join(" / ")],
     ["Dye lot / Lô", distinctLots],
     ["Fabric item / Thành phần", data.item],
     ["Received date / Ngày về", formatReportDate(data.receivedDate)],
@@ -1040,17 +610,12 @@ export function printFabricInspectionReport(
     .doc-brand {
       display: flex;
       align-items: center;
-      gap: 8px;
-      min-width: 140px;
+      min-width: 96px;
     }
     .doc-brand img {
-      height: 32px;
+      height: 46px;
       width: auto;
-    }
-    .doc-brand-sub {
-      font-weight: 800;
-      font-size: 11px;
-      color: #1e3a8a;
+      object-fit: contain;
     }
     .doc-titles {
       text-align: center;
@@ -1214,6 +779,5 @@ export function printFabricInspectionReport(
     }
   };
 
-  // Wait briefly for logo/styles to settle before invoking native print / Save as PDF
   window.setTimeout(triggerPrint, 280);
 }

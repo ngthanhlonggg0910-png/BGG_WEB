@@ -4,7 +4,7 @@ import {
   ClipboardList,
   ClipboardPlus,
   FilePlus2,
-  FileSpreadsheet,
+  FileText,
   Plus,
   RefreshCw,
   Search,
@@ -135,7 +135,7 @@ export default function FabricInspectionList() {
                     : "text-egmf-ink-soft hover:bg-egmf-primary-tint hover:text-egmf-primary-strong"
                 }`}
               >
-                <FileSpreadsheet size={17} strokeWidth={2.3} />
+                <FileText size={17} strokeWidth={2.3} />
                 <span>Quản lý phiếu &amp; Biên bản</span>
               </button>
             </nav>

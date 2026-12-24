@@ -10,7 +10,6 @@ import {
   ChevronDown,
   ChevronUp,
   Eye,
-  FileSpreadsheet,
   FileText,
   Filter,
   Loader2,
@@ -25,12 +24,10 @@ import {
 
 import {
   getFabricInspectionMasterList,
-  getFabricInspectionReportData,
   qaEvaluateFabricInspections,
   updateFabricInspectionHandlingStatus,
   xoaPhieuKiem,
 } from "../api/fabric-inspections.api";
-import { exportFabricInspectionToExcel } from "../utils/fabricInspectionReportExport";
 import {
   showErrorToast,
   showSuccessToast,
@@ -110,7 +107,6 @@ export default function FabricInspectionManagementPanel({ onOpenReport }) {
   const [handlingModalOpen, setHandlingModalOpen] = useState(false);
   const [pendingHandlingStatus, setPendingHandlingStatus] = useState("");
   const [handlingSubmitting, setHandlingSubmitting] = useState(false);
-  const [exportingExcel, setExportingExcel] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -228,28 +224,6 @@ export default function FabricInspectionManagementPanel({ onOpenReport }) {
     const next = { ...filters, ...range };
     setFilters(next);
     void loadList(next);
-  };
-
-  const handleQuickExcelExport = async (
-    targetIds = selectedIds,
-    splitSheets = false,
-  ) => {
-    if (!targetIds.length || exportingExcel) return;
-    setExportingExcel(true);
-    try {
-      const res = await getFabricInspectionReportData(targetIds);
-      if (!res?.success || !res?.data) {
-        throw new Error(res?.message || "Không lấy được dữ liệu xuất Excel.");
-      }
-      exportFabricInspectionToExcel(res.data, "four_point", {
-        splitSheetsBySlip: splitSheets,
-      });
-      showSuccessToast("Đã xuất file Excel biên bản kiểm vải!");
-    } catch (err) {
-      showErrorToast(err?.message || "Xuất Excel thất bại.");
-    } finally {
-      setExportingExcel(false);
-    }
   };
 
   const handleConfirmQaEvaluate = async () => {
@@ -604,32 +578,6 @@ export default function FabricInspectionManagementPanel({ onOpenReport }) {
 
             <button
               type="button"
-              disabled={exportingExcel}
-              onClick={() => void handleQuickExcelExport(selectedIds, false)}
-              className="inline-flex min-h-9 touch-manipulation items-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-xs font-extrabold text-white shadow-2xs hover:bg-emerald-700 active:scale-95 disabled:opacity-50"
-            >
-              {exportingExcel ? (
-                <Loader2 size={14} className="animate-spin" />
-              ) : (
-                <FileSpreadsheet size={15} />
-              )}
-              <span>Xuất Excel</span>
-            </button>
-
-            {selectedIds.length > 1 && (
-              <button
-                type="button"
-                disabled={exportingExcel}
-                onClick={() => void handleQuickExcelExport(selectedIds, true)}
-                className="inline-flex min-h-9 touch-manipulation items-center gap-1 rounded-xl border border-emerald-300 bg-emerald-50 px-2.5 text-xs font-extrabold text-emerald-800 hover:bg-emerald-100 active:scale-95 disabled:opacity-50"
-              >
-                <FileSpreadsheet size={14} />
-                <span>Excel tách sheet</span>
-              </button>
-            )}
-
-            <button
-              type="button"
               onClick={() => setQaConfirmTarget({ ketQuaKiem: true })}
               className="inline-flex min-h-9 touch-manipulation items-center gap-1 rounded-xl border border-emerald-300 bg-white px-2.5 text-xs font-extrabold text-emerald-700 hover:bg-emerald-50 active:scale-95"
             >
@@ -682,7 +630,7 @@ export default function FabricInspectionManagementPanel({ onOpenReport }) {
           </button>
 
           <span className="text-xs font-semibold text-slate-500">
-            Tích chọn nhiều phiếu để in/xuất biên bản gộp hoặc duyệt QA hàng
+            Tích chọn nhiều phiếu để in/xuất biên bản PDF gộp hoặc duyệt QA hàng
             loạt
           </span>
         </div>
@@ -858,7 +806,7 @@ export default function FabricInspectionManagementPanel({ onOpenReport }) {
                             <button
                               type="button"
                               onClick={() => onOpenReport?.([id])}
-                              title="Xem / In / Xuất Excel biên bản"
+                              title="Xem / In / Xuất PDF biên bản"
                               className="inline-flex h-8 items-center gap-1 rounded-lg bg-egmf-primary px-2.5 text-xs font-extrabold text-white hover:bg-egmf-primary-strong"
                             >
                               <FileText size={13} />
