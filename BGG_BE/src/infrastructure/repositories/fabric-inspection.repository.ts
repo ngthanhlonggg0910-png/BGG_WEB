@@ -1,4 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+} from '@nestjs/common';
 import sql from 'mssql';
 import { IFabricInspectionRepository } from '../../domain/repositories/fbabric-inspection.repository.interface.js';
 import { DatabaseService } from '../database/database.service.js';
@@ -11,7 +14,12 @@ import {
   QM_PhieuKiemVai_TaoPhieuKiem_Auto_Mobile,
   QM_PhieuKiemVai_ThemCayVaoPhieu,
   QM_PhieuKiemVai_XoaPhieu,
+  type FabricInspectionMasterItem,
 } from '../../domain/entities/fbabric-inspection.js';
+import {
+  buildFabricInspectionReportPayload,
+  type FabricInspectionReportPayload,
+} from '../../domain/fabric-inspection/fabric-report-builder.js';
 
 @Injectable()
 export class FabricInspectionRepository implements IFabricInspectionRepository {
@@ -431,5 +439,474 @@ export class FabricInspectionRepository implements IFabricInspectionRepository {
     `);
 
     return result.recordset;
+  }
+
+  async getMasterList(filter: {
+    tuNgay?: string;
+    denNgay?: string;
+    soPhieuKiem?: string;
+    art?: string;
+    lot?: string;
+    maHang?: string;
+    qaDanhGia?: 'ALL' | 'PASS' | 'FAIL' | 'PENDING';
+  }): Promise<{
+    items: FabricInspectionMasterItem[];
+    tuNgay: string;
+    denNgay: string;
+  }> {
+    const pool = await this.databaseService.getPool();
+
+    let tuNgayStr = String(filter.tuNgay ?? '').trim();
+    let denNgayStr = String(filter.denNgay ?? '').trim();
+
+    if (!tuNgayStr || !denNgayStr) {
+      const latestRes = await pool.request().query(`
+        SELECT TOP 1 CONVERT(varchar(10), CAST(ISNULL(NgayTao, NgayKiemVai) AS DATE), 23) AS LatestDate
+        FROM dbo.QM_PhieuKiemVai
+        ORDER BY PKVId DESC
+      `);
+      const latestDate =
+        latestRes.recordset?.[0]?.LatestDate ||
+        new Date().toISOString().slice(0, 10);
+      if (!denNgayStr) denNgayStr = latestDate;
+      if (!tuNgayStr) {
+        const d = new Date(`${denNgayStr}T00:00:00Z`);
+        d.setUTCDate(d.getUTCDate() - 30);
+        tuNgayStr = d.toISOString().slice(0, 10);
+      }
+    }
+
+    const qaFilter = String(filter.qaDanhGia ?? 'ALL').toUpperCase();
+
+    const result = await pool
+      .request()
+      .input('TuNgay', sql.Date, new Date(`${tuNgayStr}T00:00:00`))
+      .input('DenNgay', sql.Date, new Date(`${denNgayStr}T00:00:00`))
+      .input('SoPhieuKiem', sql.NVarChar(100), String(filter.soPhieuKiem ?? '').trim())
+      .input('Art', sql.NVarChar(250), String(filter.art ?? '').trim())
+      .input('Lot', sql.NVarChar(250), String(filter.lot ?? '').trim())
+      .input('MaHang', sql.NVarChar(250), String(filter.maHang ?? '').trim())
+      .input('QaFilter', sql.NVarChar(20), qaFilter)
+      .query(`
+        SELECT
+          p.PKVId,
+          ISNULL(p.SoPhieuKiem, N'') AS SoPhieuKiem,
+          p.QADanhGia,
+          p.KHId,
+          p.DHId,
+          ISNULL(p.CumPO, N'') AS CumPO,
+          p.NgayNhanVai,
+          p.NgayKiemVai,
+          p.NCCId,
+          CONVERT(float, p.SoLuongNhan) AS SoLuongNhan,
+          CONVERT(float, p.SoLuongKiem) AS SoLuongKiem,
+          ISNULL(p.ChungLoai, N'') AS ChungLoai,
+          ISNULL(p.NhanVienKiem, N'') AS NhanVienKiem,
+          p.NguoiTao,
+          ISNULL(p.TenNguoiTao, N'') AS TenNguoiTao,
+          p.NgayTao,
+          p.TKId,
+          ISNULL(p.Item, N'') AS Item,
+          ISNULL(p.ChungTu, N'') AS ChungTu,
+          ISNULL(p.TrangThai, N'') AS TrangThai,
+          ISNULL(p.MaMau, N'') AS MaMau,
+          ISNULL(p.LOT, N'') AS Lot,
+          ISNULL(p.AnhMau, N'') AS AnhMau,
+          ISNULL(p.TinhTrangXuLyCayVaiLoi, N'') AS TinhTrangXuLyCayVaiLoi,
+          p.NgayKhoaPhieu,
+          ISNULL(dh.MaHang, N'') AS MaHang,
+          ISNULL(dh.MaChungLoai, N'') AS MaChungLoai,
+          ISNULL(kh.MaKhachHang, N'') AS MaKhachHang,
+          ISNULL(kh.TenNgan, N'') AS TenNganKH,
+          ISNULL(ncc.MaNCC, N'') AS MaNCC,
+          ISNULL(ncc.TenNgan, N'') AS TenNganNCC,
+          ISNULL(ncc.TenNCCNew, N'') AS TenNCCNew,
+          ISNULL(rollStats.SoCayDaKiem, 0) AS SoCayDaKiem,
+          ISNULL(rollStats.SoCayDat, 0) AS SoCayDat,
+          ISNULL(rollStats.SoCayKhongDat, 0) AS SoCayKhongDat,
+          ISNULL(rollStats.TongThucTe, 0) AS TongSoLuongThucTe,
+          ISNULL(rollStats.TongChungTu, 0) AS TongSoLuongChungTu,
+          ISNULL(rollStats.TongDiem, 0) AS TongDiemPhieu,
+          ISNULL(rollStats.isGold, 0) AS isGold,
+          ISNULL(rollStats.isRed, 0) AS isRed,
+          ISNULL(rollStats.DVT, N'') AS DVT
+        FROM dbo.QM_PhieuKiemVai p
+        LEFT JOIN dbo.OMM_DonHang dh ON dh.DHId = p.DHId
+        LEFT JOIN dbo.Lib_KhachHang kh ON kh.KHId = p.KHId
+        LEFT JOIN dbo.Lib_NhaCungCap ncc ON ncc.NCCId = p.NCCId
+        OUTER APPLY (
+          SELECT
+            COUNT(c.CTId) AS SoCayDaKiem,
+            SUM(CASE WHEN c.KetQuaKiem = 1 THEN 1 ELSE 0 END) AS SoCayDat,
+            SUM(CASE WHEN c.KetQuaKiem = 0 THEN 1 ELSE 0 END) AS SoCayKhongDat,
+            ROUND(SUM(ISNULL(c.SoLuongThucTe, 0)), 2) AS TongThucTe,
+            ROUND(SUM(ISNULL(c.SoLuongChungTu, 0)), 2) AS TongChungTu,
+            SUM(ISNULL(c.TongDiem, 0)) AS TongDiem,
+            SUM(CASE WHEN ISNULL(c.KetQuaKiem, 0) = 0 AND ISNULL(hd.DefectRows, 0) > 0 THEN 1 ELSE 0 END) AS isGold,
+            SUM(CASE WHEN ISNULL(c.DuocCap, 1) = 0 AND ISNULL(hd.DefectRows, 0) > 0 THEN 1 ELSE 0 END) AS isRed,
+            MAX(npl.DVT) AS DVT
+          FROM dbo.QM_PhieuKiemVai_CayVai c
+          LEFT JOIN dbo.Lib_NguyenPhuLieu npl ON npl.VTId = c.VTId
+          OUTER APPLY (
+            SELECT COUNT(1) AS DefectRows
+            FROM dbo.QM_PhieuKiemVai_Cay_ChiTiet ct
+            WHERE ct.CTId = c.CTId
+          ) hd
+          WHERE c.PKVId = p.PKVId
+        ) rollStats
+        WHERE CAST(ISNULL(p.NgayTao, p.NgayKiemVai) AS DATE) BETWEEN @TuNgay AND @DenNgay
+          AND (@SoPhieuKiem = N'' OR p.SoPhieuKiem LIKE N'%' + @SoPhieuKiem + N'%')
+          AND (@Art = N'' OR ISNULL(p.CumPO, N'') LIKE N'%' + @Art + N'%')
+          AND (@Lot = N'' OR ISNULL(p.LOT, N'') LIKE N'%' + @Lot + N'%')
+          AND (@MaHang = N'' OR ISNULL(dh.MaHang, N'') LIKE N'%' + @MaHang + N'%')
+          AND (
+            @QaFilter = N'ALL'
+            OR (@QaFilter = N'PASS' AND p.QADanhGia = 1)
+            OR (@QaFilter = N'FAIL' AND p.QADanhGia = 0)
+            OR (@QaFilter = N'PENDING' AND p.QADanhGia IS NULL)
+          )
+        ORDER BY p.PKVId DESC
+      `);
+
+    const items: FabricInspectionMasterItem[] = (result.recordset || []).map(
+      (row) => ({
+        ...row,
+        PKVId: Number(row.PKVId),
+        QADanhGia:
+          row.QADanhGia === null || row.QADanhGia === undefined
+            ? null
+            : Boolean(row.QADanhGia),
+        SoCayDaKiem: Number(row.SoCayDaKiem ?? 0),
+        SoCayDat: Number(row.SoCayDat ?? 0),
+        SoCayKhongDat: Number(row.SoCayKhongDat ?? 0),
+        TongSoLuongThucTe: Number(row.TongSoLuongThucTe ?? 0),
+        TongSoLuongChungTu: Number(row.TongSoLuongChungTu ?? 0),
+        TongDiemPhieu: Number(row.TongDiemPhieu ?? 0),
+        isGold: Number(row.isGold ?? 0),
+        isRed: Number(row.isRed ?? 0),
+      }),
+    );
+
+    return {
+      items,
+      tuNgay: tuNgayStr,
+      denNgay: denNgayStr,
+    };
+  }
+
+  async qaEvaluateInspections(input: {
+    pkvIds: number[];
+    ketQuaKiem: boolean;
+    tkId?: number;
+    nguoiThucHien?: string;
+  }): Promise<{ updatedCount: number }> {
+    const cleanIds = Array.from(
+      new Set(
+        (input.pkvIds || [])
+          .map(Number)
+          .filter((id) => Number.isSafeInteger(id) && id > 0),
+      ),
+    );
+    if (cleanIds.length === 0) {
+      throw new BadRequestException('Vui lòng chọn ít nhất 1 phiếu kiểm vải.');
+    }
+
+    const pool = await this.databaseService.getPool();
+    const idParams = cleanIds.map((_, idx) => `@P${idx}`);
+
+    const slipsReq = pool.request();
+    cleanIds.forEach((id, idx) => slipsReq.input(`P${idx}`, sql.BigInt, id));
+    const slipsRes = await slipsReq.query(`
+      SELECT
+        p.PKVId,
+        p.SoPhieuKiem,
+        (
+          SELECT COUNT(1)
+          FROM (
+            SELECT ISNULL(b.HuongXuLy, N'') AS HuongXuLy
+            FROM dbo.QM_PhieuKiemVai_CayVai b
+            WHERE b.PKVId = p.PKVId
+              AND LTRIM(RTRIM(ISNULL(b.HuongXuLy, N''))) <> N''
+            GROUP BY ISNULL(b.HuongXuLy, N'')
+          ) f
+        ) AS DistinctHuongXuLy
+      FROM dbo.QM_PhieuKiemVai p
+      WHERE p.PKVId IN (${idParams.join(',')})
+    `);
+
+    const slips = slipsRes.recordset || [];
+    for (const slip of slips) {
+      if (Number(slip.DistinctHuongXuLy) > 1) {
+        throw new BadRequestException(
+          `Phiếu kiểm ${slip.SoPhieuKiem} có nhiều hơn 1 hướng xử lý!`,
+        );
+      }
+    }
+
+    let updatedCount = 0;
+    for (const slip of slips) {
+      const soPhieu = String(slip.SoPhieuKiem || '').trim();
+      if (soPhieu) {
+        await pool
+          .request()
+          .input('SoPhieuKiem', sql.NVarChar(50), soPhieu)
+          .input('KetQuaKiem', sql.Bit, Boolean(input.ketQuaKiem))
+          .execute('QM_PhieuKiemVai_QACapNhat_Phieu');
+      }
+
+      await pool
+        .request()
+        .input('PKVId', sql.BigInt, Number(slip.PKVId))
+        .input('QADanhGia', sql.Bit, Boolean(input.ketQuaKiem))
+        .query(`
+          UPDATE dbo.QM_PhieuKiemVai
+          SET QADanhGia = @QADanhGia
+          WHERE PKVId = @PKVId
+        `);
+
+      await pool
+        .request()
+        .input(
+          'ContentLog',
+          sql.NVarChar(500),
+          `Đánh giá ${input.ketQuaKiem ? 'ĐẠT' : 'KHÔNG ĐẠT'} cho PKV [${soPhieu || slip.PKVId}] (Web)`,
+        )
+        .input('TKId', sql.BigInt, Number(input.tkId || -1))
+        .input('UserName', sql.NVarChar(200), String(input.nguoiThucHien || ''))
+        .query(`
+          INSERT INTO [eGMF_Log].[dbo].[Sys_Log] (
+            TypeLog, ContentLog, TKId, UserName, MacAddess, DateLog
+          )
+          VALUES (
+            N'Update_PKV', @ContentLog, @TKId, @UserName, N'', GETDATE()
+          )
+        `);
+
+      updatedCount += 1;
+    }
+
+    return { updatedCount };
+  }
+
+  async updateHandlingStatus(input: {
+    pkvIds: number[];
+    tinhTrang: string;
+  }): Promise<{ updatedCount: number }> {
+    const cleanIds = Array.from(
+      new Set(
+        (input.pkvIds || [])
+          .map(Number)
+          .filter((id) => Number.isSafeInteger(id) && id > 0),
+      ),
+    );
+    if (cleanIds.length === 0) {
+      throw new BadRequestException('Vui lòng chọn ít nhất 1 phiếu kiểm vải.');
+    }
+
+    const allowed = ['', 'Đang xử lý', 'Đã xử lý'];
+    const normalized = String(input.tinhTrang ?? '').trim();
+    if (!allowed.includes(normalized)) {
+      throw new BadRequestException('Tình trạng xử lý không hợp lệ.');
+    }
+
+    const pool = await this.databaseService.getPool();
+    const req = pool
+      .request()
+      .input('TinhTrang', sql.NVarChar(100), normalized);
+    const idParams = cleanIds.map((id, idx) => {
+      req.input(`P${idx}`, sql.BigInt, id);
+      return `@P${idx}`;
+    });
+
+    const res = await req.query(`
+      UPDATE dbo.QM_PhieuKiemVai
+      SET TinhTrangXuLyCayVaiLoi = @TinhTrang
+      WHERE PKVId IN (${idParams.join(',')})
+    `);
+
+    return { updatedCount: res.rowsAffected?.[0] ?? cleanIds.length };
+  }
+
+  async getReportData(pkvIds: number[]): Promise<FabricInspectionReportPayload> {
+    const cleanIds = Array.from(
+      new Set(
+        (pkvIds || [])
+          .map(Number)
+          .filter((id) => Number.isSafeInteger(id) && id > 0),
+      ),
+    );
+    if (cleanIds.length === 0) {
+      throw new BadRequestException('Vui lòng chọn ít nhất 1 phiếu kiểm vải.');
+    }
+
+    const pool = await this.databaseService.getPool();
+    const bindIds = (req: sql.Request) =>
+      cleanIds.map((id, idx) => {
+        req.input(`PKV${idx}`, sql.BigInt, id);
+        return `@PKV${idx}`;
+      });
+
+    // 1. Master headers
+    const masterReq = pool.request();
+    const masterPlaceholders = bindIds(masterReq);
+    const masterRes = await masterReq.query(`
+      SELECT
+        p.PKVId,
+        p.SoPhieuKiem,
+        p.KHId,
+        p.DHId,
+        p.CumPO,
+        p.NgayNhanVai,
+        p.NgayKiemVai,
+        p.NCCId,
+        CONVERT(float, p.SoLuongNhan) AS SoLuongNhan,
+        CONVERT(float, p.SoLuongKiem) AS SoLuongKiem,
+        p.ChungLoai,
+        p.NhanVienKiem,
+        p.NguoiTao,
+        p.TenNguoiTao,
+        p.NgayTao,
+        p.TKId,
+        p.Item,
+        p.ChungTu,
+        p.TrangThai,
+        p.MaMau,
+        p.LOT,
+        p.AnhMau,
+        p.QADanhGia,
+        dh.MaHang,
+        dh.MaChungLoai,
+        kh.MaKhachHang,
+        kh.TenNgan AS TenNganKH,
+        ncc.MaNCC,
+        ncc.TenNgan AS TenNganNCC,
+        ncc.TenNCCNew,
+        rollMeta.DVT,
+        rollMeta.NgayGiamDinhFallback
+      FROM dbo.QM_PhieuKiemVai p
+      LEFT JOIN dbo.OMM_DonHang dh ON dh.DHId = p.DHId
+      LEFT JOIN dbo.Lib_KhachHang kh ON kh.KHId = p.KHId
+      LEFT JOIN dbo.Lib_NhaCungCap ncc ON ncc.NCCId = p.NCCId
+      OUTER APPLY (
+        SELECT
+          MAX(npl.DVT) AS DVT,
+          MIN(ISNULL(pgd.NgayGiamDinh, c.NgayGiamDinh)) AS NgayGiamDinhFallback
+        FROM dbo.QM_PhieuKiemVai_CayVai c
+        LEFT JOIN dbo.Lib_NguyenPhuLieu npl ON npl.VTId = c.VTId
+        LEFT JOIN dbo.WH_ChiTietPhieuGiamDinh_Cay gc ON gc.MaCay = c.MaCayVai
+        LEFT JOIN dbo.WH_ChiTietPhieuGiamDinh ct ON ct.CTPGDId = gc.CTPGDId
+        LEFT JOIN dbo.WH_PhieuGiamDinh pgd ON pgd.PGDId = ct.PGDId
+        WHERE c.PKVId = p.PKVId
+      ) rollMeta
+      WHERE p.PKVId IN (${masterPlaceholders.join(',')})
+    `);
+
+    // 2. Supplemental report master per PKVId (same SP as Desktop)
+    const supplementalMasters = new Map<number, Record<string, any>>();
+    await Promise.all(
+      cleanIds.map(async (id) => {
+        try {
+          const supRes = await pool
+            .request()
+            .input('PKVId', sql.BigInt, id)
+            .execute('QM_PhieuKiemVai_Report_Master');
+          if (supRes.recordset?.[0]) {
+            supplementalMasters.set(id, supRes.recordset[0]);
+          }
+        } catch {
+          // Non-fatal fallback if supplemental SP has missing joins
+        }
+      }),
+    );
+
+    // 3. Rolls, defects, and width measurements in parallel
+    const rollsReq = pool.request();
+    const rollsPlaceholders = bindIds(rollsReq);
+
+    const defectsReq = pool.request();
+    const defectsPlaceholders = bindIds(defectsReq);
+
+    const widthsReq = pool.request();
+    const widthsPlaceholders = bindIds(widthsReq);
+
+    const [rollsRes, defectsRes, widthsRes] = await Promise.all([
+      rollsReq.query(`
+        SELECT
+          c.*,
+          npl.DVT,
+          gdInfo.SoRoll,
+          gdInfo.CaySLFallback,
+          gdInfo.NgayGiamDinhFallback
+        FROM dbo.QM_PhieuKiemVai_CayVai c
+        LEFT JOIN dbo.Lib_NguyenPhuLieu npl ON npl.VTId = c.VTId
+        OUTER APPLY (
+          SELECT TOP 1
+            gc.SoRoll,
+            gc.SL AS CaySLFallback,
+            pgd.NgayGiamDinh AS NgayGiamDinhFallback
+          FROM dbo.WH_ChiTietPhieuGiamDinh_Cay gc
+          LEFT JOIN dbo.WH_ChiTietPhieuGiamDinh ct ON ct.CTPGDId = gc.CTPGDId
+          LEFT JOIN dbo.WH_PhieuGiamDinh pgd ON pgd.PGDId = ct.PGDId
+          WHERE gc.MaCay = c.MaCayVai
+        ) gdInfo
+        WHERE c.PKVId IN (${rollsPlaceholders.join(',')})
+        ORDER BY c.PKVId ASC, c.CTId ASC
+      `),
+      defectsReq.query(`
+        SELECT
+          d.*,
+          l.MaLoi AS LookupMaLoi,
+          l.TenLoi AS LookupTenLoi,
+          l.Diem AS LookupDiem,
+          n.MaNhom AS LookupMaNhom,
+          n.TenNhom AS LookupTenNhom
+        FROM dbo.QM_PhieuKiemVai_Cay_ChiTiet d
+        INNER JOIN dbo.QM_PhieuKiemVai_CayVai c ON c.CTId = d.CTId
+        LEFT JOIN dbo.Lib_DSLoi_KiemVai l
+          ON (d.LId IS NOT NULL AND l.LId = d.LId)
+          OR (d.LId IS NULL AND l.MaLoi = d.MaLoi)
+        LEFT JOIN dbo.Lib_DSLoi_Nhom_KiemVai n ON n.NId = l.NId
+        WHERE c.PKVId IN (${defectsPlaceholders.join(',')})
+        ORDER BY d.CTId ASC, d.CTLId ASC
+      `),
+      widthsReq.query(`
+        SELECT k.*
+        FROM dbo.QM_DoKhoVai k
+        INNER JOIN dbo.QM_PhieuKiemVai_CayVai c ON c.CTId = k.CTId
+        WHERE c.PKVId IN (${widthsPlaceholders.join(',')})
+        ORDER BY k.CTId ASC, k.KhoId ASC
+      `),
+    ]);
+
+    const masters = masterRes.recordset || [];
+    const rolls = rollsRes.recordset || [];
+    const defects = defectsRes.recordset || [];
+    const widths = widthsRes.recordset || [];
+
+    const combined = buildFabricInspectionReportPayload({
+      pkvIds: cleanIds,
+      masters,
+      supplementalMasters,
+      rolls,
+      defects,
+      widths,
+    });
+
+    if (cleanIds.length > 1) {
+      combined.individualReports = cleanIds.map((singleId) => {
+        const singleRolls = rolls.filter((r) => Number(r.PKVId) === singleId);
+        const singleCtIds = new Set(singleRolls.map((r) => Number(r.CTId)));
+        return buildFabricInspectionReportPayload({
+          pkvIds: [singleId],
+          masters: masters.filter((m) => Number(m.PKVId) === singleId),
+          supplementalMasters,
+          rolls: singleRolls,
+          defects: defects.filter((d) => singleCtIds.has(Number(d.CTId))),
+          widths: widths.filter((w) => singleCtIds.has(Number(w.CTId))),
+        });
+      });
+    }
+
+    return combined;
   }
 }

@@ -96,3 +96,47 @@ export class QM_PhieuKiemVai_XoaPhieu {
   KetQua: number;
   ThongBao: string;
 }
+
+export interface FabricInspectionMasterItem {
+  PKVId: number;
+  SoPhieuKiem: string;
+  QADanhGia: boolean | null;
+  KHId: number | null;
+  DHId: number | null;
+  CumPO: string;
+  NgayNhanVai: Date | null;
+  NgayKiemVai: Date | null;
+  NCCId: number | null;
+  SoLuongNhan: number | null;
+  SoLuongKiem: number | null;
+  ChungLoai: string;
+  NhanVienKiem: string;
+  NguoiTao: number | null;
+  TenNguoiTao: string;
+  NgayTao: Date | null;
+  TKId: number | null;
+  Item: string;
+  ChungTu: string;
+  TrangThai: string;
+  MaMau: string;
+  Lot: string;
+  AnhMau: string;
+  TinhTrangXuLyCayVaiLoi: string;
+  NgayKhoaPhieu: Date | null;
+  MaHang: string;
+  MaChungLoai: string;
+  MaKhachHang: string;
+  TenNganKH: string;
+  MaNCC: string;
+  TenNganNCC: string;
+  TenNCCNew: string;
+  SoCayDaKiem: number;
+  SoCayDat: number;
+  SoCayKhongDat: number;
+  TongSoLuongThucTe: number;
+  TongSoLuongChungTu: number;
+  TongDiemPhieu: number;
+  isGold: number;
+  isRed: number;
+  DVT: string;
+}

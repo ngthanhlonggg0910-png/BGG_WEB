@@ -14,6 +14,10 @@ import {
   layMaMau_RequestDTO,
   layArt_RequestDTO,
   layLot_RequestDTO,
+  FabricInspectionMasterFilterRequestDTO,
+  FabricInspectionQaEvaluateRequestDTO,
+  FabricInspectionHandlingStatusRequestDTO,
+  FabricInspectionReportDataRequestDTO,
 } from '../dtos/fabric-inspection/fabric-inspection-request.dto.js';
 import {
   QM_PhieuKiemVai_TheoTKId_ResponseDTO,
@@ -37,6 +41,9 @@ import {
   layArt_ResponseDTO,
   layLot_ResponseDTO,
   layNCC_ResponseDTO,
+  FabricInspectionMasterListResponseDTO,
+  FabricInspectionMutationResponseDTO,
+  FabricInspectionReportDataResponseDTO,
 } from '../dtos/fabric-inspection/fabric-inspection-response.dto.js';
 import { IFabricInspectionService } from '../interfaces/fabric-inspection.service.interface.js';
 import type { IFabricInspectionRepository } from '../../domain/repositories/fbabric-inspection.repository.interface.js';
@@ -588,6 +595,123 @@ export class FabricInspectionService implements IFabricInspectionService {
         message: 'Lấy danh sách nhà cung cấp thất bại',
         data: [],
       };
+    }
+  }
+
+  async getMasterList(
+    dto: FabricInspectionMasterFilterRequestDTO,
+  ): Promise<FabricInspectionMasterListResponseDTO> {
+    try {
+      const result = await this.fabricInspectionRepository.getMasterList({
+        tuNgay: dto?.tuNgay,
+        denNgay: dto?.denNgay,
+        soPhieuKiem: dto?.soPhieuKiem,
+        art: dto?.art,
+        lot: dto?.lot,
+        maHang: dto?.maHang,
+        qaDanhGia: dto?.qaDanhGia,
+      });
+
+      return {
+        success: true,
+        message: 'Lấy danh sách quản lý phiếu kiểm vải thành công',
+        data: result.items,
+        meta: {
+          tuNgay: result.tuNgay,
+          denNgay: result.denNgay,
+        },
+      };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(
+        'Lỗi lấy danh sách quản lý phiếu kiểm vải',
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new InternalServerErrorException(
+        'Không thể tải danh sách quản lý phiếu kiểm vải',
+      );
+    }
+  }
+
+  async qaEvaluateInspections(
+    dto: FabricInspectionQaEvaluateRequestDTO,
+  ): Promise<FabricInspectionMutationResponseDTO> {
+    try {
+      const result =
+        await this.fabricInspectionRepository.qaEvaluateInspections({
+          pkvIds: dto.pkvIds,
+          ketQuaKiem: Boolean(dto.ketQuaKiem),
+          tkId: dto.tkId,
+          nguoiThucHien: dto.nguoiThucHien,
+        });
+
+      return {
+        success: true,
+        message: `Đã đánh giá ${dto.ketQuaKiem ? 'ĐẠT' : 'KHÔNG ĐẠT'} cho ${result.updatedCount} phiếu kiểm vải.`,
+        updatedCount: result.updatedCount,
+      };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(
+        'Lỗi QA đánh giá phiếu kiểm vải',
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new InternalServerErrorException(
+        'Không thể cập nhật đánh giá QA cho phiếu kiểm vải',
+      );
+    }
+  }
+
+  async updateHandlingStatus(
+    dto: FabricInspectionHandlingStatusRequestDTO,
+  ): Promise<FabricInspectionMutationResponseDTO> {
+    try {
+      const result = await this.fabricInspectionRepository.updateHandlingStatus(
+        {
+          pkvIds: dto.pkvIds,
+          tinhTrang: dto.tinhTrang,
+        },
+      );
+
+      return {
+        success: true,
+        message: `Đã cập nhật tình trạng xử lý cho ${result.updatedCount} phiếu kiểm vải.`,
+        updatedCount: result.updatedCount,
+      };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(
+        'Lỗi cập nhật tình trạng xử lý phiếu kiểm vải',
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new InternalServerErrorException(
+        'Không thể cập nhật tình trạng xử lý',
+      );
+    }
+  }
+
+  async getReportData(
+    dto: FabricInspectionReportDataRequestDTO,
+  ): Promise<FabricInspectionReportDataResponseDTO> {
+    try {
+      const data = await this.fabricInspectionRepository.getReportData(
+        dto.pkvIds,
+      );
+
+      return {
+        success: true,
+        message: 'Lấy dữ liệu biên bản kiểm vải thành công',
+        data,
+      };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(
+        'Lỗi lấy dữ liệu biên bản kiểm vải',
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new InternalServerErrorException(
+        'Không thể tạo dữ liệu biên bản kiểm vải',
+      );
     }
   }
 }

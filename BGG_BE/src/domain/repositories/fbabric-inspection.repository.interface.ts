@@ -7,7 +7,9 @@ import type {
   QM_PhieuKiemVai_TaoPhieuKiem_Auto_Mobile,
   QM_PhieuKiemVai_ThemCayVaoPhieu,
   QM_PhieuKiemVai_XoaPhieu,
+  FabricInspectionMasterItem,
 } from '../entities/fbabric-inspection.js';
+import type { FabricInspectionReportPayload } from '../fabric-inspection/fabric-report-builder.js';
 
 export interface IFabricInspectionRepository {
   loadPhieuTheoTKId(
@@ -134,4 +136,32 @@ export interface IFabricInspectionRepository {
   ): Promise<{ Lot: string }[]>;
 
   layNCC(): Promise<{ TenNgan: string; NCCId: number }[]>;
+
+  getMasterList(filter: {
+    tuNgay?: string;
+    denNgay?: string;
+    soPhieuKiem?: string;
+    art?: string;
+    lot?: string;
+    maHang?: string;
+    qaDanhGia?: 'ALL' | 'PASS' | 'FAIL' | 'PENDING';
+  }): Promise<{
+    items: FabricInspectionMasterItem[];
+    tuNgay: string;
+    denNgay: string;
+  }>;
+
+  qaEvaluateInspections(input: {
+    pkvIds: number[];
+    ketQuaKiem: boolean;
+    tkId?: number;
+    nguoiThucHien?: string;
+  }): Promise<{ updatedCount: number }>;
+
+  updateHandlingStatus(input: {
+    pkvIds: number[];
+    tinhTrang: string;
+  }): Promise<{ updatedCount: number }>;
+
+  getReportData(pkvIds: number[]): Promise<FabricInspectionReportPayload>;
 }

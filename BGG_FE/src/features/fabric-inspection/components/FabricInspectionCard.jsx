@@ -5,6 +5,7 @@ import {
   CalendarDays,
   ChevronRight,
   ClipboardCheck,
+  FileText,
   Package,
   Trash2,
   UserRound,
@@ -16,7 +17,12 @@ import {
   showSuccessToast,
 } from "../../../shared/components/ui/CustomToast";
 
-export function FabricInspectionCard({ item, onClick, onDelete }) {
+export function FabricInspectionCard({
+  item,
+  onClick,
+  onDelete,
+  onOpenReport,
+}) {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const documentNumber =
@@ -131,21 +137,40 @@ export function FabricInspectionCard({ item, onClick, onDelete }) {
           <p className="m-0 mb-2.5 text-[11px] font-bold uppercase tracking-[0.1em] text-egmf-muted-soft">
             Thao tác phiếu
           </p>
-          <button
-            type="button"
-            aria-label={`Xóa ${documentLabel.toLowerCase()} ${documentNumber}`}
-            className="inline-flex min-h-14 w-full items-center justify-center gap-2.5 rounded-xl border border-red-200 bg-white px-4 text-[15px] font-extrabold text-red-600 shadow-sm transition-all hover:-translate-y-0.5 hover:border-red-300 hover:bg-red-50 hover:text-red-700 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200 active:translate-y-0 active:scale-[0.98]"
-            onClick={(event) => {
-              // Keep this action independent from the card's detail navigation.
-              event.stopPropagation();
-              setDeleteModalOpen(true);
-            }}
+          <div
+            className={`grid gap-2.5 ${onOpenReport ? "grid-cols-2" : "grid-cols-1"}`}
           >
-            <span className="grid size-8 place-items-center rounded-lg bg-red-100 text-red-600">
-              <Trash2 size={18} strokeWidth={2.4} />
-            </span>
-            Xóa phiếu
-          </button>
+            {onOpenReport && (
+              <button
+                type="button"
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-egmf-primary-border bg-white px-3 text-sm font-extrabold text-egmf-primary shadow-sm transition-all hover:-translate-y-0.5 hover:bg-egmf-primary-tint focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-egmf-primary/20 active:translate-y-0 active:scale-[0.98]"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onOpenReport(item);
+                }}
+              >
+                <span className="grid size-7 place-items-center rounded-lg bg-egmf-primary-soft text-egmf-primary">
+                  <FileText size={16} strokeWidth={2.3} />
+                </span>
+                Biên bản
+              </button>
+            )}
+            <button
+              type="button"
+              aria-label={`Xóa ${documentLabel.toLowerCase()} ${documentNumber}`}
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-3 text-sm font-extrabold text-red-600 shadow-sm transition-all hover:-translate-y-0.5 hover:border-red-300 hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200 active:translate-y-0 active:scale-[0.98]"
+              onClick={(event) => {
+                // Keep this action independent from the card's detail navigation.
+                event.stopPropagation();
+                setDeleteModalOpen(true);
+              }}
+            >
+              <span className="grid size-7 place-items-center rounded-lg bg-red-100 text-red-600">
+                <Trash2 size={16} strokeWidth={2.4} />
+              </span>
+              Xóa phiếu
+            </button>
+          </div>
         </div>
       </article>
 

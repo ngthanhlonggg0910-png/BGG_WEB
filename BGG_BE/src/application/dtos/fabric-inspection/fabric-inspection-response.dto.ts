@@ -6,7 +6,9 @@ import {
   QM_PhieuKiemVai_TaoPhieuKiem_Auto_Mobile,
   QM_PhieuKiemVai_ThemCayVaoPhieu,
   QM_PhieuKiemVai_XoaPhieu,
+  type FabricInspectionMasterItem,
 } from '../../../domain/entities/fbabric-inspection.js';
+import type { FabricInspectionReportPayload } from '../../../domain/fabric-inspection/fabric-report-builder.js';
 
 export class QM_PhieuKiemVai_TheoTKId_ResponseDTO {
   success: boolean;
@@ -128,4 +130,26 @@ export class layNCC_ResponseDTO {
   success: boolean;
   message: string;
   data: { TenNgan: string; NCCId: number }[];
+}
+
+export class FabricInspectionMasterListResponseDTO {
+  success: boolean;
+  message: string;
+  data: FabricInspectionMasterItem[];
+  meta?: {
+    tuNgay: string;
+    denNgay: string;
+  };
+}
+
+export class FabricInspectionMutationResponseDTO {
+  success: boolean;
+  message: string;
+  updatedCount?: number;
+}
+
+export class FabricInspectionReportDataResponseDTO {
+  success: boolean;
+  message: string;
+  data: FabricInspectionReportPayload | null;
 }

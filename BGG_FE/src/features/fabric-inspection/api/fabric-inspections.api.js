@@ -234,3 +234,50 @@ export async function xoaPhieuKiem(PKVId) {
     PKVId: PKVId,
   });
 }
+
+// Quản lý danh sách toàn bộ phiếu kiểm vải (lọc theo ngày, số phiếu, Art, Lot, kết quả QA)
+export async function getFabricInspectionMasterList(filters = {}) {
+  return postJson("/api/fabric-inspection/manage/list", {
+    tuNgay: filters.tuNgay || "",
+    denNgay: filters.denNgay || "",
+    soPhieuKiem: filters.soPhieuKiem || "",
+    art: filters.art || "",
+    lot: filters.lot || "",
+    maHang: filters.maHang || "",
+    qaDanhGia: filters.qaDanhGia || "ALL",
+  });
+}
+
+// QA đánh giá ĐẠT / KHÔNG ĐẠT cho 1 hoặc nhiều phiếu kiểm vải
+export async function qaEvaluateFabricInspections({
+  pkvIds,
+  ketQuaKiem,
+  tkId,
+  nguoiThucHien,
+}) {
+  return postJson("/api/fabric-inspection/manage/qa-evaluate", {
+    pkvIds,
+    ketQuaKiem: Boolean(ketQuaKiem),
+    tkId,
+    nguoiThucHien,
+  });
+}
+
+// Cập nhật tình trạng xử lý cây vải lỗi (Rỗng / Đang xử lý / Đã xử lý)
+export async function updateFabricInspectionHandlingStatus({
+  pkvIds,
+  tinhTrang,
+}) {
+  return postJson("/api/fabric-inspection/manage/handling-status", {
+    pkvIds,
+    tinhTrang,
+  });
+}
+
+// Lấy dữ liệu đầy đủ để xuất & in Biên bản kiểm vải (1 hoặc nhiều phiếu gộp)
+export async function getFabricInspectionReportData(pkvIds) {
+  const ids = Array.isArray(pkvIds) ? pkvIds : [pkvIds];
+  return postJson("/api/fabric-inspection/report-data", {
+    pkvIds: ids.map(Number).filter((id) => Number.isFinite(id) && id > 0),
+  });
+}

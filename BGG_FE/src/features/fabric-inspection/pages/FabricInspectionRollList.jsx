@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { PackageSearch, ScanBarcode, Search, X } from "lucide-react";
+import {
+  FileText,
+  PackageSearch,
+  ScanBarcode,
+  Search,
+  X,
+} from "lucide-react";
 
 import { getCayVaiTheoPhieuKiem } from "../api/fabric-inspections.api";
 
 import { FabricRollCard } from "../components/FabricRollCard";
+import FabricInspectionReportModal from "../components/FabricInspectionReportModal";
 import MainLayout from "../../../layouts/MainLayout/MainLayout";
 import { getCurrentUser } from "../../../shared/auth/session";
 
@@ -21,6 +28,7 @@ export default function FabricInspectionRollList({ onRollAction }) {
   const [keyword, setKeyword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [reportModalOpen, setReportModalOpen] = useState(false);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -121,14 +129,25 @@ export default function FabricInspectionRollList({ onRollAction }) {
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={handleScanNextRoll}
-              className="inline-flex min-h-14 shrink-0 touch-manipulation items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-[15px] font-extrabold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98]"
-            >
-              <ScanBarcode size={20} strokeWidth={2.3} />
-              <span>Quét thêm cây</span>
-            </button>
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+              <button
+                type="button"
+                onClick={() => setReportModalOpen(true)}
+                className="inline-flex min-h-14 shrink-0 touch-manipulation items-center justify-center gap-2 rounded-xl border border-egmf-primary-border bg-white px-4 text-[15px] font-extrabold text-egmf-primary shadow-2xs transition hover:bg-egmf-primary-tint active:scale-[0.98]"
+              >
+                <FileText size={19} strokeWidth={2.3} />
+                <span>Biên bản</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleScanNextRoll}
+                className="inline-flex min-h-14 shrink-0 touch-manipulation items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-[15px] font-extrabold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98]"
+              >
+                <ScanBarcode size={20} strokeWidth={2.3} />
+                <span>Quét thêm cây</span>
+              </button>
+            </div>
           </div>
 
           {!loading && filteredRolls.length > 0 && (
@@ -175,6 +194,12 @@ export default function FabricInspectionRollList({ onRollAction }) {
           )}
         </section>
       </main>
+
+      <FabricInspectionReportModal
+        open={reportModalOpen}
+        pkvIds={pkvId ? [Number(pkvId)] : []}
+        onClose={() => setReportModalOpen(false)}
+      />
     </MainLayout>
   );
 }

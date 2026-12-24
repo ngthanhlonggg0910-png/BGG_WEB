@@ -16,6 +16,10 @@ import {
   layMaMau_RequestDTO,
   layArt_RequestDTO,
   layLot_RequestDTO,
+  FabricInspectionMasterFilterRequestDTO,
+  FabricInspectionQaEvaluateRequestDTO,
+  FabricInspectionHandlingStatusRequestDTO,
+  FabricInspectionReportDataRequestDTO,
 } from '../../application/dtos/fabric-inspection/fabric-inspection-request.dto.js';
 import {
   QM_PhieuKiemVai_TheoTKId_ResponseDTO,
@@ -39,6 +43,9 @@ import {
   layArt_ResponseDTO,
   layLot_ResponseDTO,
   layNCC_ResponseDTO,
+  FabricInspectionMasterListResponseDTO,
+  FabricInspectionMutationResponseDTO,
+  FabricInspectionReportDataResponseDTO,
 } from '../../application/dtos/fabric-inspection/fabric-inspection-response.dto.js';
 
 @Controller('fabric-inspection')
@@ -195,5 +202,33 @@ export class FabricInspectionController {
   @Post('layNCC')
   layNCC(): Promise<layNCC_ResponseDTO> {
     return this.fabricInspectionService.layNCC();
+  }
+
+  @Post('manage/list')
+  getMasterList(
+    @Body() dto: FabricInspectionMasterFilterRequestDTO,
+  ): Promise<FabricInspectionMasterListResponseDTO> {
+    return this.fabricInspectionService.getMasterList(dto);
+  }
+
+  @Post('manage/qa-evaluate')
+  qaEvaluateInspections(
+    @Body() dto: FabricInspectionQaEvaluateRequestDTO,
+  ): Promise<FabricInspectionMutationResponseDTO> {
+    return this.fabricInspectionService.qaEvaluateInspections(dto);
+  }
+
+  @Post('manage/handling-status')
+  updateHandlingStatus(
+    @Body() dto: FabricInspectionHandlingStatusRequestDTO,
+  ): Promise<FabricInspectionMutationResponseDTO> {
+    return this.fabricInspectionService.updateHandlingStatus(dto);
+  }
+
+  @Post('report-data')
+  getReportData(
+    @Body() dto: FabricInspectionReportDataRequestDTO,
+  ): Promise<FabricInspectionReportDataResponseDTO> {
+    return this.fabricInspectionService.getReportData(dto);
   }
 }

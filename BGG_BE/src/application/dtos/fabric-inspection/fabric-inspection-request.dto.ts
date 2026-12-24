@@ -104,3 +104,29 @@ export class layLot_RequestDTO {
   MaMau?: string;
   Art?: string;
 }
+
+export class FabricInspectionMasterFilterRequestDTO {
+  tuNgay?: string;
+  denNgay?: string;
+  soPhieuKiem?: string;
+  art?: string;
+  lot?: string;
+  maHang?: string;
+  qaDanhGia?: 'ALL' | 'PASS' | 'FAIL' | 'PENDING';
+}
+
+export class FabricInspectionQaEvaluateRequestDTO {
+  pkvIds: number[];
+  ketQuaKiem: boolean;
+  tkId?: number;
+  nguoiThucHien?: string;
+}
+
+export class FabricInspectionHandlingStatusRequestDTO {
+  pkvIds: number[];
+  tinhTrang: string;
+}
+
+export class FabricInspectionReportDataRequestDTO {
+  pkvIds: number[];
+}

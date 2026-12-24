@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
+  ClipboardList,
   ClipboardPlus,
   FilePlus2,
+  FileSpreadsheet,
   Plus,
   RefreshCw,
   Search,
@@ -12,6 +14,8 @@ import { useNavigate } from "react-router-dom";
 import { Modal } from "antd";
 import CreateFabricInspectionForm from "../components/CreateFabricInspectionForm";
 import { FabricInspectionCard } from "../components/FabricInspectionCard";
+import FabricInspectionManagementPanel from "../components/FabricInspectionManagementPanel";
+import FabricInspectionReportModal from "../components/FabricInspectionReportModal";
 import { getFabricInspections } from "../api/fabric-inspections.api";
 import MainLayout from "../../../layouts/MainLayout/MainLayout";
 import { getCurrentUser } from "../../../shared/auth/session";
@@ -24,6 +28,18 @@ export default function FabricInspectionList() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [open, setOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("my"); // "my" | "manage"
+  const [reportPkvIds, setReportPkvIds] = useState([]);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
+
+  const handleOpenReportModal = useCallback((ids) => {
+    const clean = (Array.isArray(ids) ? ids : [ids])
+      .map(Number)
+      .filter((id) => Number.isFinite(id) && id > 0);
+    if (clean.length === 0) return;
+    setReportPkvIds(clean);
+    setReportModalOpen(true);
+  }, []);
 
   const fetchData = async () => {
     try {
@@ -93,6 +109,54 @@ export default function FabricInspectionList() {
     <MainLayout screenTitle="Kiểm vải">
       <div className="min-h-full bg-egmf-surface">
         <div className="mx-auto w-full max-w-[1300px] px-4 py-5 sm:px-6 sm:py-7 md:px-8">
+          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <nav
+              aria-label="Chế độ kiểm vải"
+              className="grid w-full max-w-xl grid-cols-2 rounded-xl border border-egmf-primary-border-soft bg-white p-1.5 shadow-[0_3px_10px_rgba(37,99,235,0.07)]"
+            >
+              <button
+                type="button"
+                onClick={() => setActiveTab("my")}
+                className={`flex min-h-10 items-center justify-center gap-2 rounded-lg px-2.5 text-center text-xs font-extrabold transition sm:text-sm ${
+                  activeTab === "my"
+                    ? "bg-gradient-to-r from-egmf-primary to-blue-500 text-white shadow-[0_4px_10px_rgba(37,99,235,0.22)]"
+                    : "text-egmf-ink-soft hover:bg-egmf-primary-tint hover:text-egmf-primary-strong"
+                }`}
+              >
+                <ClipboardList size={17} strokeWidth={2.3} />
+                <span>Phiếu của tôi (Kiểm nhanh)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("manage")}
+                className={`flex min-h-10 items-center justify-center gap-2 rounded-lg px-2.5 text-center text-xs font-extrabold transition sm:text-sm ${
+                  activeTab === "manage"
+                    ? "bg-gradient-to-r from-egmf-primary to-blue-500 text-white shadow-[0_4px_10px_rgba(37,99,235,0.22)]"
+                    : "text-egmf-ink-soft hover:bg-egmf-primary-tint hover:text-egmf-primary-strong"
+                }`}
+              >
+                <FileSpreadsheet size={17} strokeWidth={2.3} />
+                <span>Quản lý phiếu &amp; Biên bản</span>
+              </button>
+            </nav>
+
+            {activeTab === "manage" && (
+              <button
+                type="button"
+                onClick={() => setOpen(true)}
+                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-egmf-primary px-4 text-sm font-extrabold text-white shadow-egmf-primary-compact hover:bg-egmf-primary-strong active:scale-95"
+              >
+                <Plus size={18} strokeWidth={2.5} />
+                <span>Tạo phiếu mới</span>
+              </button>
+            )}
+          </div>
+
+          {activeTab === "manage" ? (
+            <FabricInspectionManagementPanel
+              onOpenReport={handleOpenReportModal}
+            />
+          ) : (
           <section aria-label="Danh sách phiếu kiểm vải" className="space-y-5">
             <div className="flex flex-col gap-3 sm:flex-row">
               <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex">
@@ -211,6 +275,7 @@ export default function FabricInspectionList() {
                         },
                       });
                     }}
+                    onOpenReport={() => handleOpenReportModal([item.PKVId])}
                     onDelete={() => {
                       setFabricInspections((prev) =>
                         prev.filter((phieu) => phieu.PKVId !== item.PKVId),
@@ -221,8 +286,15 @@ export default function FabricInspectionList() {
               </div>
             )}
           </section>
+          )}
         </div>
       </div>
+
+      <FabricInspectionReportModal
+        open={reportModalOpen}
+        pkvIds={reportPkvIds}
+        onClose={() => setReportModalOpen(false)}
+      />
 
       <Modal
         title={

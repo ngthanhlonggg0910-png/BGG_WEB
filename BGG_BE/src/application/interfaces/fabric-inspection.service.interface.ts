@@ -14,6 +14,10 @@ import {
   layMaMau_RequestDTO,
   layArt_RequestDTO,
   layLot_RequestDTO,
+  FabricInspectionMasterFilterRequestDTO,
+  FabricInspectionQaEvaluateRequestDTO,
+  FabricInspectionHandlingStatusRequestDTO,
+  FabricInspectionReportDataRequestDTO,
 } from '../dtos/fabric-inspection/fabric-inspection-request.dto.js';
 import {
   QM_PhieuKiemVai_TheoTKId_ResponseDTO,
@@ -37,6 +41,9 @@ import {
   layArt_ResponseDTO,
   layLot_ResponseDTO,
   layNCC_ResponseDTO,
+  FabricInspectionMasterListResponseDTO,
+  FabricInspectionMutationResponseDTO,
+  FabricInspectionReportDataResponseDTO,
 } from '../dtos/fabric-inspection/fabric-inspection-response.dto.js';
 
 export interface IFabricInspectionService {
@@ -114,4 +121,20 @@ export interface IFabricInspectionService {
   layLot(dto: layLot_RequestDTO): Promise<layLot_ResponseDTO>;
 
   layNCC(): Promise<layNCC_ResponseDTO>;
+
+  getMasterList(
+    dto: FabricInspectionMasterFilterRequestDTO,
+  ): Promise<FabricInspectionMasterListResponseDTO>;
+
+  qaEvaluateInspections(
+    dto: FabricInspectionQaEvaluateRequestDTO,
+  ): Promise<FabricInspectionMutationResponseDTO>;
+
+  updateHandlingStatus(
+    dto: FabricInspectionHandlingStatusRequestDTO,
+  ): Promise<FabricInspectionMutationResponseDTO>;
+
+  getReportData(
+    dto: FabricInspectionReportDataRequestDTO,
+  ): Promise<FabricInspectionReportDataResponseDTO>;
 }
