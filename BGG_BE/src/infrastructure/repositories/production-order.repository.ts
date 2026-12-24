@@ -494,6 +494,7 @@ export class ProductionOrderRepository implements IProductionOrderRepository {
           TenVatTu: tenVatTu,
           MaChungLoai: (bom.MaChungLoai || '').trim(),
           MaMau: (bom.MaMau || '').trim(),
+          MauSanPham: bcdMauSP,
           CodeMauSP: bcdCodeMauSP,
           Size: bcdSize,
           DVT: (bom.DVT || '').trim(),

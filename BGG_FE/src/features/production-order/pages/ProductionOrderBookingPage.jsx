@@ -58,6 +58,15 @@ function isNguyenLieuItem(loaiNPL) {
   return String(loaiNPL || "").trim().toUpperCase() === "NGUYÊN LIỆU";
 }
 
+function formatBomMauSp(mauSanPham, codeMauSP) {
+  const mau = String(mauSanPham || "").trim();
+  const code = String(codeMauSP || "").trim();
+  if (mau && code) {
+    return mau.toUpperCase() === code.toUpperCase() ? mau : `${mau} (${code})`;
+  }
+  return mau || code;
+}
+
 function canCancelOrder(od) {
   const trangThai = String(od?.TrangThai || "")
     .trim()
@@ -488,6 +497,7 @@ export default function ProductionOrderBookingPage() {
       const ten = normalizeSearchText(item.TenVatTu);
       const loai = normalizeSearchText(item.LoaiNPL);
       const mau = normalizeSearchText(item.CodeMauSP);
+      const mauSp = normalizeSearchText(item.MauSanPham);
       const size = normalizeSearchText(item.Size);
       const dvt = normalizeSearchText(item.DVT);
       const ghiChu = normalizeSearchText(item.GhiChu);
@@ -497,6 +507,7 @@ export default function ProductionOrderBookingPage() {
         ten.includes(q) ||
         loai.includes(q) ||
         mau.includes(q) ||
+        mauSp.includes(q) ||
         size.includes(q) ||
         dvt.includes(q) ||
         ghiChu.includes(q)
@@ -1923,9 +1934,16 @@ export default function ProductionOrderBookingPage() {
                                     {item.TenVatTu}
                                   </p>
                                   <div className="mt-1.5 flex flex-wrap gap-1.5 text-xs">
-                                    {item.CodeMauSP && (
+                                    {formatBomMauSp(
+                                      item.MauSanPham,
+                                      item.CodeMauSP,
+                                    ) && (
                                       <span className="rounded-md bg-blue-50 px-2 py-0.5 font-bold text-blue-700">
-                                        Màu SP: {item.CodeMauSP}
+                                        Màu SP:{" "}
+                                        {formatBomMauSp(
+                                          item.MauSanPham,
+                                          item.CodeMauSP,
+                                        )}
                                       </span>
                                     )}
                                     {item.Size && (

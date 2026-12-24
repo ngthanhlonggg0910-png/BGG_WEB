@@ -41,9 +41,29 @@ describe('matchesColor', () => {
     expect(matchesColor('', 'RED - 01', row)).toBe(true);
   });
 
-  it('applies colourless or ALL lines to every row', () => {
+  it('preserves slashes inside colour names on multi-colour BOM lines (e.g. "L/GREY, NAVY")', () => {
+    expect(matchesColor('', 'L/GREY, NAVY', { tenMau: 'L/GREY' })).toBe(true);
+    expect(matchesColor('', 'L/GREY, NAVY', { tenMau: 'NAVY' })).toBe(true);
+    expect(matchesColor('', 'L/GREY, NAVY', { tenMau: 'GREY' })).toBe(false);
+    expect(matchesColor('', 'L/GREY, NAVY', { tenMau: 'L' })).toBe(false);
+  });
+
+  it('does not split single slash-named colours into partial false matches', () => {
+    expect(matchesColor('', 'G/BLACK', { tenMau: 'G/BLACK' })).toBe(true);
+    expect(matchesColor('', 'G/BLACK', { tenMau: 'BLACK' })).toBe(false);
+    expect(matchesColor('', 'NAVY/WHITE', { tenMau: 'NAVY/WHITE' })).toBe(true);
+    expect(matchesColor('', 'NAVY/WHITE', { tenMau: 'NAVY' })).toBe(false);
+    expect(matchesColor('', 'NAVY/WHITE', { tenMau: 'WHITE' })).toBe(false);
+    expect(matchesColor('', '09) L/GREY, 54) G/BLUE', { tenMau: '09) L/GREY' })).toBe(true);
+    expect(matchesColor('', '09) L/GREY, 54) G/BLUE', { tenMau: 'L/GREY' })).toBe(true);
+    expect(matchesColor('', '09) L/GREY, 54) G/BLUE', { tenMau: '54) G/BLUE' })).toBe(true);
+    expect(matchesColor('', '09) L/GREY, 54) G/BLUE', { tenMau: '05) C/GREY' })).toBe(false);
+  });
+
+  it('applies colourless or ALL / ALL COLORS lines to every row', () => {
     expect(matchesColor('', '', row)).toBe(true);
     expect(matchesColor('ALL', '', row)).toBe(true);
+    expect(matchesColor('', 'ALL COLORS', row)).toBe(true);
   });
 
   it('does not apply a coloured line to a row without colour', () => {

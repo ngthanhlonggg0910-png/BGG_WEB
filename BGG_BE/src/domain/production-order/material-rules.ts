@@ -57,10 +57,16 @@ export interface LsxRowKey {
 }
 
 function norm(value?: string | null): string {
-  return String(value ?? '').normalize('NFC').trim().toUpperCase();
+  return String(value ?? '')
+    .normalize('NFC')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toUpperCase();
 }
 
-/** Split a BOM list cell ("RED, BLUE / NAVY", "S;M;L") into exact tokens. */
+const ALL_COLOR_VALUES = new Set(['ALL', 'ALL COLOR', 'ALL COLORS']);
+
+/** Split a BOM code / size cell ("01 02", "S;M;L", "S/M") into exact tokens. */
 function tokens(value: string, splitOnSpace: boolean): string[] {
   const re = splitOnSpace ? /[\s,;/|+]+/ : /[,;/|+]+/;
   return value
@@ -70,15 +76,27 @@ function tokens(value: string, splitOnSpace: boolean): string[] {
 }
 
 /**
+ * Split a BOM product-colour name cell ("L/GREY, NAVY", "04) GREY; 56) NAVY") into colour items.
+ * Slash "/" is intentionally NOT a list separator here because garment colour names commonly
+ * contain slashes (e.g. "L/GREY", "O/WHITE", "G/BLACK", "922) T/GREEN", "NAVY/WHITE").
+ */
+function colorNameTokens(value: string): string[] {
+  return value
+    .split(/[,;|+]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+/**
  * Whether a BOM line applies to the colour of an LSX row. Only whole values match:
- * "RED" does not match "DARK RED", "01" does not match "101".
+ * "RED" does not match "DARK RED", "01" does not match "101", "L/GREY" does not match "GREY".
  * A BOM line without colour applies to every row; a row without colour only gets those lines.
  */
 export function matchesColor(bomCodeMauSP: string, bomMauSanPham: string, row: LsxRowKey): boolean {
   const rawCode = norm(bomCodeMauSP);
   const rawMau = norm(bomMauSanPham);
   if (!rawCode && !rawMau) return true;
-  if (rawCode === 'ALL' || rawMau === 'ALL') return true;
+  if (ALL_COLOR_VALUES.has(rawCode) || ALL_COLOR_VALUES.has(rawMau)) return true;
 
   const candidates = [norm(row.tenMau), norm(row.codeMau)].filter(Boolean);
   if (candidates.length === 0) return false;
@@ -90,9 +108,9 @@ export function matchesColor(bomCodeMauSP: string, bomMauSanPham: string, row: L
   }
   if (rawMau) {
     allowed.add(rawMau);
-    for (const t of tokens(rawMau, false)) {
+    for (const t of colorNameTokens(rawMau)) {
       allowed.add(t);
-      // "NAVY - 410" / "NAVY (410)": accept each named part as a whole value.
+      // "NAVY - 410" / "NAVY (410)" / "09) L/GREY": accept each named part as a whole value.
       t.split(/\s+-\s+|[()]/)
         .map((s) => s.trim())
         .filter(Boolean)
