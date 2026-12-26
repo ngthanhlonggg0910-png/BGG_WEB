@@ -93,6 +93,7 @@ export interface FabricReportRollData {
   koreanDefectPercent: number;
   koreanResult: string;
   fabricWeight: number | null;
+  fabricWeightText: string;
   fabricWeightResult: string;
   moisture: number | null;
   moistureResult: string;
@@ -472,6 +473,15 @@ export function buildFabricInspectionReportPayload(params: {
     fabricTypes.push(sup?.ArtVai || m.CumPO || m.ChungLoai || sup?.ChungLoai);
     commentsList.push(m.AnhMau ? `Ánh màu: ${m.AnhMau}` : '');
 
+    const weightStd =
+      parseNumericFromText(m.DinhLuongTieuChuan) ??
+      parseNumericFromText(sup?.DinhLuongTieuChuan) ??
+      parseNumericFromText(m.TrongLuongTieuChuan) ??
+      parseNumericFromText(sup?.TrongLuongTieuChuan);
+    if (weightStd !== null && weightStd > 0 && fabricWeightStandard === null) {
+      fabricWeightStandard = weightStd;
+    }
+
     const recvDateRaw = m.NgayNhanVai || sup?.NgayNhanVai || m.NgayGiamDinhFallback;
     if (recvDateRaw) {
       const d = new Date(recvDateRaw);
@@ -748,7 +758,24 @@ export function buildFabricInspectionReportPayload(params: {
       koreanResult = r.KetQuaKiem ? 'PASS' : 'FAIL';
     }
 
-    const fabricWeight = parseNumericFromText(r.TrongLuongVai);
+    const rawFabricWeightText = String(r.TrongLuongVai ?? '').trim();
+    let fabricWeight: number | null = null;
+    if (rawFabricWeightText.includes('/')) {
+      const weightValues = rawFabricWeightText
+        .split('/')
+        .map((part) => parseNumericFromText(part))
+        .filter((v): v is number => v !== null && v > 0);
+      if (weightValues.length > 0) {
+        fabricWeight = round2(
+          weightValues.reduce((sum, v) => sum + v, 0) / weightValues.length,
+        );
+      }
+    } else {
+      fabricWeight = parseNumericFromText(rawFabricWeightText);
+    }
+    const fabricWeightText =
+      rawFabricWeightText ||
+      (fabricWeight !== null ? String(fabricWeight) : '');
     let fabricWeightResult = '';
     if (
       fabricWeight !== null &&
@@ -828,6 +855,7 @@ export function buildFabricInspectionReportPayload(params: {
       koreanDefectPercent,
       koreanResult,
       fabricWeight,
+      fabricWeightText,
       fabricWeightResult,
       moisture,
       moistureResult,

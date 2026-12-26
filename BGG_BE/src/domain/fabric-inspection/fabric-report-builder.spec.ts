@@ -95,4 +95,37 @@ describe('fabric-report-builder', () => {
     expect(roll.koreanDefectPercent).toBe(3);
     expect(roll.koreanResult).toBe('PASS');
   });
+
+  it('preserves 3-part fabric weight format (123/125/124) and computes average for tolerance check', () => {
+    const payload = buildFabricInspectionReportPayload({
+      pkvIds: [70],
+      masters: [
+        {
+          PKVId: 70,
+          SoPhieuKiem: 'KV12260009',
+          DinhLuongTieuChuan: 125,
+        },
+      ],
+      supplementalMasters: new Map(),
+      rolls: [
+        {
+          PKVId: 70,
+          CTId: 201,
+          MaCayVai: 'NAH261209999',
+          SoLuongChungTu: 100,
+          SoLuongThucTe: 100,
+          KhoVaiThucTe: '150 CM',
+          TrongLuongVai: '123/125/124',
+          DVT: 'M',
+        },
+      ],
+      defects: [],
+      widths: [],
+    });
+
+    const roll = payload.rolls[0];
+    expect(roll.fabricWeightText).toBe('123/125/124');
+    expect(roll.fabricWeight).toBe(124);
+    expect(roll.fabricWeightResult).toBe('PASS');
+  });
 });

@@ -618,7 +618,7 @@ export function FabricRollCard({
                   />
                   <h4 className="m-0 text-[14px] font-bold">Thông số kiểm</h4>
                 </div>
-                <div className="mt-2 grid grid-cols-3 gap-2 rounded-xl border border-egmf-border-subtle p-2.5 text-xs">
+                <div className="mt-2 grid grid-cols-2 gap-2 rounded-xl border border-egmf-border-subtle p-2.5 text-xs sm:grid-cols-4">
                   <div className="min-w-0">
                     <span className="block text-egmf-muted">Khổ chứng từ</span>
                     <strong className="mt-0.5 block truncate text-sm text-egmf-ink">
@@ -632,10 +632,15 @@ export function FabricRollCard({
                     </strong>
                   </div>
                   <div className="min-w-0">
-                    <span className="block text-egmf-muted">Độ ẩm / GSM</span>
+                    <span className="block text-egmf-muted">Độ ẩm</span>
                     <strong className="mt-0.5 block truncate text-sm text-egmf-ink">
                       {item.DoAm != null ? `${formatShortNumber(item.DoAm)}%` : "—"}
-                      {item.TrongLuongVai ? ` · ${item.TrongLuongVai}` : ""}
+                    </strong>
+                  </div>
+                  <div className="min-w-0">
+                    <span className="block text-egmf-muted">Trọng lượng</span>
+                    <strong className="mt-0.5 block truncate font-mono text-sm text-egmf-ink">
+                      {item.TrongLuongVai || "—"}
                     </strong>
                   </div>
                 </div>

@@ -201,7 +201,7 @@ function renderFourPointPrintSection(data) {
           <td class="bold">${formatReportCount(r.totalPoints)}</td>
           <td class="num">${r.quantityActual > 0 ? formatReportPercent(r.defectPercentFourPoint) : ""}</td>
           <td class="bold ${isFail ? "fail" : "pass"}">${escapeHtml(formatBilingualResult(r.fourPointResult))}</td>
-          <td>${r.fabricWeight != null ? formatReportNumber(r.fabricWeight) : ""}</td>
+          <td>${escapeHtml(r.fabricWeightText || (r.fabricWeight != null ? formatReportNumber(r.fabricWeight) : ""))}</td>
           <td>${escapeHtml(formatBilingualResult(r.fabricWeightResult))}</td>
           <td>${escapeHtml(r.waterTest)}</td>
           <td class="left">${escapeHtml([r.note, r.handling].filter(Boolean).join(" / "))}</td>

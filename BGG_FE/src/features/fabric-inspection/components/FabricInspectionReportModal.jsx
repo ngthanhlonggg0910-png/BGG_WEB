@@ -235,9 +235,11 @@ function FourPointPreview({ data }) {
                     <ResultBadge value={r.fourPointResult} />
                   </td>
                   <td>
-                    {r.fabricWeight != null
-                      ? formatReportNumber(r.fabricWeight)
-                      : ""}
+                    {r.fabricWeightText
+                      ? r.fabricWeightText
+                      : r.fabricWeight != null
+                        ? formatReportNumber(r.fabricWeight)
+                        : ""}
                   </td>
                   <td>
                     {r.fabricWeightResult ? (

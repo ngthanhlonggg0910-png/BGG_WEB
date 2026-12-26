@@ -71,6 +71,34 @@ function getMinWidth(raw) {
   return Math.min(...widths);
 }
 
+function parseWeightParts(raw) {
+  const text = String(raw ?? "").trim();
+  if (!text) return ["", "", ""];
+  const segments = text.split("/").map((seg) =>
+    seg
+      .replace(/gsm/gi, "")
+      .replace(/g\/m2/gi, "")
+      .replace(/,/g, ".")
+      .replace(/[^0-9.]/g, "")
+      .trim(),
+  );
+  return [segments[0] ?? "", segments[1] ?? "", segments[2] ?? ""];
+}
+
+function joinWeightParts(parts) {
+  const cleaned = parts.map((p) => String(p ?? "").trim());
+  if (cleaned.every((p) => p === "")) return "";
+  // Nếu cả 3 ô hoặc có ô ở giữa/cuối thì giữ đúng cấu trúc a/b/c; nếu chỉ có các ô đầu liên tiếp thì bỏ phần rỗng phía sau
+  let lastNonEmpty = -1;
+  for (let i = cleaned.length - 1; i >= 0; i--) {
+    if (cleaned[i] !== "") {
+      lastNonEmpty = i;
+      break;
+    }
+  }
+  return cleaned.slice(0, lastNonEmpty + 1).join("/");
+}
+
 function Field({ label, htmlFor, rightSlot, children }) {
   return (
     <div className="min-w-0 space-y-1">
@@ -136,6 +164,11 @@ export default function CompleteFabricRollForm({
       ? String(formData.SoLuongThucTe)
       : "",
   );
+  // Trọng lượng vải 3 vị trí (dạng 123/123/123)
+  const [weightParts, setWeightParts] = useState(() =>
+    parseWeightParts(formData?.TrongLuongVai),
+  );
+  const weightInputRefs = [useRef(null), useRef(null), useRef(null)];
   // Cho phép người kiểm ghi đè Đạt / Không đạt thủ công giống Desktop (frmXongCay)
   const [manualResult, setManualResult] = useState(null);
   const lastAutoScoreRef = useRef(undefined);
@@ -148,6 +181,7 @@ export default function CompleteFabricRollForm({
         ? String(formData.SoLuongThucTe)
         : "",
     );
+    setWeightParts(parseWeightParts(formData?.TrongLuongVai));
     setManualResult(null);
     lastAutoScoreRef.current = undefined;
     // Chỉ reset khi đổi cây vải (CTId)
@@ -160,6 +194,53 @@ export default function CompleteFabricRollForm({
       [key]: value,
     }));
   };
+
+  const handleWeightPartChange = (index, rawValue) => {
+    const rawStr = String(rawValue ?? "");
+    // Nếu người dùng gõ dấu "/" -> tự nhảy sang ô kế tiếp
+    if (rawStr.includes("/") && index < 2) {
+      const [beforeSlash, afterSlash] = rawStr.split("/");
+      const next = [...weightParts];
+      next[index] = beforeSlash.replace(/,/g, ".").replace(/[^0-9.]/g, "");
+      if (afterSlash != null && afterSlash.trim() !== "") {
+        next[index + 1] = afterSlash.replace(/,/g, ".").replace(/[^0-9.]/g, "");
+      }
+      setWeightParts(next);
+      updateForm("TrongLuongVai", joinWeightParts(next));
+      weightInputRefs[index + 1]?.current?.focus();
+      return;
+    }
+
+    const cleaned = rawStr.replace(/,/g, ".").replace(/[^0-9.]/g, "");
+    // Không cho quá 1 dấu chấm thập phân trong 1 ô
+    if ((cleaned.match(/\./g) || []).length > 1) return;
+
+    const next = [...weightParts];
+    next[index] = cleaned;
+    setWeightParts(next);
+    updateForm("TrongLuongVai", joinWeightParts(next));
+  };
+
+  const handleCopyFirstWeightToAll = () => {
+    const first = String(weightParts[0] ?? "").trim();
+    if (!first) return;
+    const next = [first, first, first];
+    setWeightParts(next);
+    updateForm("TrongLuongVai", joinWeightParts(next));
+  };
+
+  const weightSummary = useMemo(() => {
+    const nums = weightParts
+      .map((p) => Number(p))
+      .filter((n, idx) => weightParts[idx] !== "" && Number.isFinite(n) && n > 0);
+    if (nums.length === 0) return null;
+    const avg = round2(nums.reduce((s, n) => s + n, 0) / nums.length);
+    return {
+      formatted: joinWeightParts(weightParts),
+      avg,
+      count: nums.length,
+    };
+  }, [weightParts]);
 
   // Quy đổi Số lượng chứng từ sang cả Mét và Yard
   const docQtyRaw = useMemo(() => {
@@ -555,7 +636,7 @@ export default function CompleteFabricRollForm({
         </Field>
       </section>
 
-      {/* 3. BÙ LỖI & TRỌNG LƯỢNG & ĐỘ ẨM */}
+      {/* 3. BÙ LỖI & ĐỘ ẨM & TRỌNG LƯỢNG (123/123/123) */}
       <section className={`${sectionClass} space-y-2.5`}>
         <div className="flex items-center gap-1.5 text-[13px] font-bold text-egmf-ink">
           <FileText size={16} className="text-egmf-primary" />
@@ -584,54 +665,106 @@ export default function CompleteFabricRollForm({
           </Field>
 
           <Field
-            label="Trọng lượng vải"
-            htmlFor="trongLuongVai"
+            label="Độ ẩm (≤ 5% Đạt)"
+            htmlFor="doAm"
             rightSlot={
-              <Weight size={13} className="shrink-0 text-slate-400" />
+              hasDoAm ? (
+                <span
+                  className={`rounded-md px-1.5 py-0.5 text-[10px] font-extrabold ${
+                    ketQuaDoAm
+                      ? "bg-emerald-100 text-emerald-700"
+                      : "bg-rose-100 text-rose-700"
+                  }`}
+                >
+                  {ketQuaDoAm ? "Đạt" : "K.Đạt"}
+                </span>
+              ) : (
+                <Droplets size={13} className="shrink-0 text-sky-500" />
+              )
             }
           >
             <input
-              id="trongLuongVai"
+              id="doAm"
               type="text"
-              placeholder="VD: 180 GSM"
+              inputMode="decimal"
+              placeholder="VD: 3.5"
               className={inputClass}
-              value={formData?.TrongLuongVai ?? ""}
-              onChange={(e) => updateForm("TrongLuongVai", e.target.value)}
+              value={formData?.DoAm ?? ""}
+              onChange={(e) =>
+                updateForm("DoAm", String(e.target.value).replace(",", "."))
+              }
             />
           </Field>
         </div>
 
-        <Field
-          label="Độ ẩm (≤ 5% là Đạt)"
-          htmlFor="doAm"
-          rightSlot={
-            hasDoAm ? (
-              <span
-                className={`rounded-md px-2 py-0.5 text-[11px] font-extrabold ${
-                  ketQuaDoAm
-                    ? "bg-emerald-100 text-emerald-700"
-                    : "bg-rose-100 text-rose-700"
-                }`}
+        {/* Trọng lượng vải 3 vị trí: 123/123/123 */}
+        <div className="space-y-1.5 rounded-xl border border-slate-200 bg-white p-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="trongLuongVai0"
+              className="flex items-center gap-1.5 text-[12px] font-bold text-egmf-ink-secondary"
+            >
+              <Weight size={14} className="shrink-0 text-egmf-primary" />
+              <span>Trọng lượng vải (3 lần cân)</span>
+            </label>
+
+            {weightParts[0] && (
+              <button
+                type="button"
+                onClick={handleCopyFirstWeightToAll}
+                className="rounded-lg border border-egmf-primary-border bg-egmf-primary-tint px-2 py-0.5 text-[11px] font-extrabold text-egmf-primary transition hover:bg-egmf-primary hover:text-white active:scale-95"
               >
-                {ketQuaDoAm ? "Độ ẩm Đạt" : "Độ ẩm K.Đạt"}
+                Điền giống nhau
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {["Đầu", "Giữa", "Cuối"].map((posLabel, idx) => (
+              <div key={posLabel} className="flex min-w-0 flex-1 items-center gap-1.5">
+                <div className="min-w-0 flex-1">
+                  <span className="mb-0.5 block text-center text-[10px] font-bold text-slate-400">
+                    {posLabel}
+                  </span>
+                  <input
+                    ref={weightInputRefs[idx]}
+                    id={`trongLuongVai${idx}`}
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="123"
+                    aria-label={`Trọng lượng vải ${posLabel}`}
+                    value={weightParts[idx]}
+                    onChange={(e) =>
+                      handleWeightPartChange(idx, e.target.value)
+                    }
+                    className="h-11 w-full rounded-lg border border-egmf-border bg-egmf-surface-subtle px-2 text-center text-[15px] font-extrabold tabular-nums text-egmf-ink outline-none transition placeholder:font-normal placeholder:text-slate-400 focus:border-egmf-primary focus:bg-white focus:ring-4 focus:ring-egmf-primary/10"
+                  />
+                </div>
+                {idx < 2 && (
+                  <span className="mt-4 shrink-0 text-base font-black text-slate-400">
+                    /
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {weightSummary && (
+            <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5 text-[11px]">
+              <span className="font-bold text-slate-500">
+                Lưu:{" "}
+                <strong className="font-mono text-slate-800">
+                  {weightSummary.formatted}
+                </strong>
               </span>
-            ) : (
-              <Droplets size={14} className="text-sky-500" />
-            )
-          }
-        >
-          <input
-            id="doAm"
-            type="text"
-            inputMode="decimal"
-            placeholder="Nhập độ ẩm (tùy chọn)..."
-            className={inputClass}
-            value={formData?.DoAm ?? ""}
-            onChange={(e) =>
-              updateForm("DoAm", String(e.target.value).replace(",", "."))
-            }
-          />
-        </Field>
+              {weightSummary.count > 1 && (
+                <span className="rounded-md bg-blue-50 px-1.5 py-0.5 font-extrabold tabular-nums text-blue-700">
+                  TB: {formatNum(weightSummary.avg)}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
       </section>
 
       {/* 4. KHỔ VẢI */}
