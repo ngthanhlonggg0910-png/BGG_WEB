@@ -55,6 +55,7 @@ export class QM_PhieuKiemVai_CayVai_XongCay_Android_RequestDTO {
   SoLuongThucTe: number;
   NguoiXongCay: string;
   TrongLuongVai: string;
+  BuLoi?: number | null;
 }
 
 export class QM_PhieuKiemVai_TaoPhieuKiem_Auto_Mobile_RequestDTO {

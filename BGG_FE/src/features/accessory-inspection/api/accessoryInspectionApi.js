@@ -132,3 +132,23 @@ export async function xoaLoiKhaiBao(Id) {
     },
   );
 }
+
+export async function getAccessoryManageList(filters = {}) {
+  return postJson("/api/material-inspection/manage/list", {
+    tuNgay: filters.tuNgay || "",
+    denNgay: filters.denNgay || "",
+    maPhieu: filters.maPhieu || "",
+    maHang: filters.maHang || "",
+    khachHang: filters.khachHang || "",
+    inspectionStatus: filters.inspectionStatus || "ALL",
+  });
+}
+
+export async function getAccessoryReportData(pgdIds) {
+  const ids = (Array.isArray(pgdIds) ? pgdIds : [pgdIds])
+    .map(Number)
+    .filter((id) => Number.isFinite(id) && id > 0);
+  return postJson("/api/material-inspection/report-data", {
+    pgdIds: ids,
+  });
+}

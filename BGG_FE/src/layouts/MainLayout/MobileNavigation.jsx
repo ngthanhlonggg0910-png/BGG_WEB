@@ -80,11 +80,17 @@ export default function MobileNavigation({
     );
   };
 
+  const isKeyboardOpen = keyboardOffset > 0;
+
   return (
     <nav
       aria-label="Điều hướng nhanh"
-      className={`fixed inset-x-0 z-30 overflow-visible border-t border-blue-100/90 bg-[radial-gradient(circle_at_50%_0%,rgba(96,165,250,.16),transparent_40%),linear-gradient(180deg,rgba(255,255,255,.97),rgba(248,251,255,.98))] shadow-[0_-10px_30px_rgba(37,99,235,.12)] backdrop-blur-xl transition-[bottom] duration-200 ease-out ${keyboardOffset > 0 ? "pb-0" : "pb-[env(safe-area-inset-bottom)]"} ${tabletLayout ? "lg:hidden" : "md:hidden"}`}
-      style={{ bottom: keyboardOffset }}
+      aria-hidden={isKeyboardOpen}
+      className={`fixed inset-x-0 bottom-0 z-30 overflow-visible border-t border-blue-100/90 bg-[radial-gradient(circle_at_50%_0%,rgba(96,165,250,.16),transparent_40%),linear-gradient(180deg,rgba(255,255,255,.97),rgba(248,251,255,.98))] pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_rgba(37,99,235,.12)] backdrop-blur-xl transition-all duration-200 ease-out ${
+        isKeyboardOpen
+          ? "pointer-events-none translate-y-full opacity-0"
+          : "translate-y-0 opacity-100"
+      } ${tabletLayout ? "lg:hidden" : "md:hidden"}`}
     >
       <div aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-300 to-transparent" />
       <div className="mx-auto grid h-[72px] max-w-[560px] grid-cols-[minmax(0,1fr)_minmax(0,1fr)_88px_minmax(0,1fr)_minmax(0,1fr)] items-stretch px-2">

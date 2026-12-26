@@ -28,6 +28,7 @@ import {
   showSuccessToast,
   showWarningToast,
 } from "../../../shared/components/ui/CustomToast";
+import { getVietnameseDefectName } from "../utils/fabricDefectLabel";
 
 const POINT_OPTIONS = [
   {
@@ -260,8 +261,13 @@ export default function QuickFabricDefectModal({
     if (!query) return catalog;
     return catalog.filter((defect) => {
       const code = normalizeText(defect.MaLoi);
-      const name = normalizeText(defect.TenLoi);
-      return code.includes(query) || name.includes(query);
+      const viName = normalizeText(
+        getVietnameseDefectName(defect.TenLoi, defect.MaLoi),
+      );
+      const rawName = normalizeText(defect.TenLoi);
+      return (
+        code.includes(query) || viName.includes(query) || rawName.includes(query)
+      );
     });
   }, [catalog, searchKeyword]);
 
@@ -280,7 +286,8 @@ export default function QuickFabricDefectModal({
       if (isSubmitting) return;
 
       const maLoi = String(defect.MaLoi);
-      const tenLoi = String(defect.TenLoi || defect.MaLoi);
+      const tenLoi = String(defect.TenLoi || defect.MaLoi).trim();
+      const displayName = getVietnameseDefectName(tenLoi, maLoi);
       const soDiem = Number(pointOverride ?? activePoint);
       const key = makeEntryKey(maLoi, soDiem);
 
@@ -299,6 +306,7 @@ export default function QuickFabricDefectModal({
             key,
             MaLoi: maLoi,
             TenLoi: tenLoi,
+            DisplayName: displayName,
             SoDiem: soDiem,
             SoLoi: 1,
           },
@@ -546,39 +554,39 @@ export default function QuickFabricDefectModal({
   };
 
   const renderQueuePanel = () => (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
       {/* Tabs: Chờ xác nhận / Đã lưu trên cây */}
       <div className="grid shrink-0 grid-cols-2 gap-1 rounded-xl border border-egmf-border-subtle bg-slate-100 p-1">
         <button
           type="button"
           onClick={() => setRightTab("pending")}
-          className={`flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-extrabold transition sm:text-sm ${
+          className={`flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-extrabold transition sm:text-sm ${
             rightTab === "pending"
               ? "bg-egmf-primary text-white shadow-xs"
               : "text-slate-600 hover:text-slate-900"
           }`}
         >
-          <CheckCheck size={15} />
-          <span>Chờ lưu ({totalPendingCount})</span>
+          <CheckCheck size={15} className="shrink-0" />
+          <span className="truncate">Chờ lưu ({totalPendingCount})</span>
         </button>
         <button
           type="button"
           onClick={() => setRightTab("saved")}
-          className={`flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-extrabold transition sm:text-sm ${
+          className={`flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-extrabold transition sm:text-sm ${
             rightTab === "saved"
               ? "bg-slate-800 text-white shadow-xs"
               : "text-slate-600 hover:text-slate-900"
           }`}
         >
-          <History size={15} />
-          <span>Đã lưu ({savedDefects.length})</span>
+          <History size={15} className="shrink-0" />
+          <span className="truncate">Đã lưu ({savedDefects.length})</span>
         </button>
       </div>
 
       {rightTab === "pending" ? (
-        <div className="mt-2.5 flex min-h-0 flex-1 flex-col">
+        <div className="mt-2 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           {pendingEntries.length > 0 && (
-            <div className="mb-2 flex items-center justify-between px-0.5 text-xs">
+            <div className="mb-1.5 flex shrink-0 items-center justify-between px-0.5 text-xs">
               <span className="font-bold text-slate-500">
                 {pendingEntries.length} dòng · +{totalPendingPoints} điểm
               </span>
@@ -594,11 +602,11 @@ export default function QuickFabricDefectModal({
           )}
 
           {pendingEntries.length === 0 ? (
-            <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-8 text-center">
-              <span className="grid size-12 place-items-center rounded-2xl bg-egmf-primary-soft text-egmf-primary">
-                <AlertCircle size={24} />
+            <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-6 text-center">
+              <span className="grid size-11 place-items-center rounded-2xl bg-egmf-primary-soft text-egmf-primary">
+                <AlertCircle size={22} />
               </span>
-              <p className="m-0 mt-3 text-sm font-extrabold text-slate-700">
+              <p className="m-0 mt-2.5 text-sm font-extrabold text-slate-700">
                 Chưa chọn lỗi nào
               </p>
               <p className="m-0 mt-1 text-xs leading-5 text-slate-500">
@@ -607,16 +615,19 @@ export default function QuickFabricDefectModal({
               </p>
             </div>
           ) : (
-            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-0.5">
+            <div className="min-h-0 min-w-0 flex-1 space-y-2 overflow-y-auto overflow-x-hidden pr-0.5">
               {pendingEntries.map((entry) => {
                 const ptStyle = getPointStyle(entry.SoDiem);
                 const linePoints = entry.SoLoi * entry.SoDiem;
+                const viName =
+                  entry.DisplayName ||
+                  getVietnameseDefectName(entry.TenLoi, entry.MaLoi);
                 return (
                   <div
                     key={entry.key}
-                    className="rounded-xl border border-slate-200 bg-white p-2.5 shadow-2xs"
+                    className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-2.5 shadow-2xs"
                   >
-                    <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-extrabold text-slate-700">
@@ -628,8 +639,8 @@ export default function QuickFabricDefectModal({
                             {entry.SoDiem}đ/lỗi
                           </span>
                         </div>
-                        <p className="m-0 mt-1 break-words text-[13px] font-bold leading-snug text-slate-900">
-                          {entry.TenLoi}
+                        <p className="m-0 mt-1 break-words [overflow-wrap:anywhere] text-[13px] font-bold leading-snug text-slate-900">
+                          {viName}
                         </p>
                       </div>
 
@@ -641,7 +652,7 @@ export default function QuickFabricDefectModal({
                           type="button"
                           disabled={isSubmitting}
                           onClick={() => handleRemoveEntry(entry.key)}
-                          aria-label={`Xóa lỗi ${entry.TenLoi}`}
+                          aria-label={`Xóa lỗi ${viName}`}
                           className="grid size-8 place-items-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"
                         >
                           <Trash2 size={15} />
@@ -649,7 +660,7 @@ export default function QuickFabricDefectModal({
                       </div>
                     </div>
 
-                    <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
                       {/* Đổi nhanh điểm 1/2/3/4 */}
                       <div className="flex items-center gap-1">
                         {[1, 2, 3, 4].map((pt) => {
@@ -682,29 +693,29 @@ export default function QuickFabricDefectModal({
                           disabled={isSubmitting}
                           onClick={() => handleAdjustEntryQty(entry.key, -1)}
                           aria-label="Giảm 1 lỗi"
-                          className="grid size-9 touch-manipulation place-items-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 active:scale-95 disabled:opacity-40"
+                          className="grid size-8 touch-manipulation place-items-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 active:scale-95 disabled:opacity-40"
                         >
-                          <Minus size={16} strokeWidth={2.6} />
+                          <Minus size={15} strokeWidth={2.6} />
                         </button>
                         <input
                           type="text"
                           inputMode="numeric"
-                          aria-label={`Số lỗi ${entry.TenLoi}`}
+                          aria-label={`Số lỗi ${viName}`}
                           value={entry.SoLoi}
                           disabled={isSubmitting}
                           onChange={(e) =>
                             handleSetEntryQty(entry.key, e.target.value)
                           }
-                          className="h-9 w-11 rounded-lg border border-slate-200 bg-white text-center text-sm font-black tabular-nums text-slate-900 outline-none focus:border-egmf-primary"
+                          className="h-8 w-10 rounded-lg border border-slate-200 bg-white text-center text-sm font-black tabular-nums text-slate-900 outline-none focus:border-egmf-primary"
                         />
                         <button
                           type="button"
                           disabled={isSubmitting}
                           onClick={() => handleAdjustEntryQty(entry.key, 1)}
                           aria-label="Tăng 1 lỗi"
-                          className="grid size-9 touch-manipulation place-items-center rounded-lg border border-egmf-primary bg-egmf-primary text-white transition hover:bg-egmf-primary-strong active:scale-95 disabled:opacity-40"
+                          className="grid size-8 touch-manipulation place-items-center rounded-lg border border-egmf-primary bg-egmf-primary text-white transition hover:bg-egmf-primary-strong active:scale-95 disabled:opacity-40"
                         >
-                          <Plus size={16} strokeWidth={2.6} />
+                          <Plus size={15} strokeWidth={2.6} />
                         </button>
                       </div>
                     </div>
@@ -715,7 +726,7 @@ export default function QuickFabricDefectModal({
           )}
         </div>
       ) : (
-        <div className="mt-2.5 min-h-0 flex-1 overflow-y-auto">
+        <div className="mt-2 min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
           {savedDefectsLoading ? (
             <div className="flex items-center justify-center gap-2 py-10 text-xs font-semibold text-slate-500">
               <Loader2 size={16} className="animate-spin text-egmf-primary" />
@@ -730,14 +741,14 @@ export default function QuickFabricDefectModal({
               {savedDefects.map((defect, idx) => (
                 <div
                   key={defect.CTLId ?? `${defect.MaLoi}-${idx}`}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs"
+                  className="flex min-w-0 items-center justify-between gap-2 overflow-hidden rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs"
                 >
                   <div className="min-w-0 flex-1">
                     <span className="font-mono font-extrabold text-slate-600">
                       {defect.MaLoi || "—"}
                     </span>
-                    <p className="m-0 mt-0.5 truncate font-bold text-slate-800">
-                      {defect.TenLoi || "—"}
+                    <p className="m-0 mt-0.5 break-words [overflow-wrap:anywhere] font-bold text-slate-800">
+                      {getVietnameseDefectName(defect.TenLoi, "—")}
                     </p>
                   </div>
                   <span className="shrink-0 rounded-lg bg-white px-2 py-1 font-extrabold tabular-nums text-egmf-primary-strong shadow-2xs">
@@ -763,39 +774,55 @@ export default function QuickFabricDefectModal({
         maskClosable={!isSubmitting}
         width="min(1040px, calc(100vw - 12px))"
         styles={{
+          wrapper: {
+            overflow: "hidden",
+            padding: 0,
+          },
           content: {
             overflow: "hidden",
             padding: 0,
-            borderRadius: 20,
+            borderRadius: 16,
+            maxHeight: "calc(100dvh - 12px)",
+            display: "flex",
+            flexDirection: "column",
           },
           body: {
             padding: 0,
+            flex: 1,
+            minHeight: 0,
+            display: "flex",
+            flexDirection: "column",
+            overflow: "hidden",
           },
         }}
       >
-        <div className="flex h-[min(92dvh,860px)] flex-col bg-slate-50">
-          {/* 1. STICKY HEADER: THÔNG TIN CÂY VẢI & TỔNG ĐIỂM REALTIME */}
-          <header className="shrink-0 border-b border-slate-200 bg-white px-3.5 py-3 sm:px-5">
-            <div className="flex items-start justify-between gap-2.5">
+        <div className="flex h-[calc(100dvh-12px)] max-h-[820px] w-full max-w-full flex-col overflow-hidden bg-slate-50">
+          {/* 1. STICKY HEADER GỌN NHẸ */}
+          <header className="shrink-0 border-b border-slate-200 bg-white px-3 py-2.5 sm:px-5">
+            <div className="flex min-w-0 items-center justify-between gap-2">
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-md bg-egmf-primary px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-white">
-                    Kiểm lỗi nhanh
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <span className="shrink-0 rounded-md bg-egmf-primary px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white">
+                    Kiểm lỗi
                   </span>
-                  <h2 className="m-0 truncate text-base font-black text-slate-900 sm:text-lg">
+                  <h2 className="m-0 min-w-0 truncate text-[15px] font-black text-slate-900 sm:text-lg">
                     {item?.MaCayVai || "Cây vải"}
                   </h2>
                 </div>
-                <p className="m-0 mt-0.5 truncate text-xs font-medium text-slate-500">
-                  {item?.MaHang ? `Mã hàng: ${item.MaHang}` : ""}
-                  {item?.Lot ? ` · LOT: ${item.Lot}` : ""}
-                  {item?.SoRoll ? ` · Roll: ${item.SoRoll}` : ""}
+                <p className="m-0 mt-0.5 truncate text-[11px] font-medium text-slate-500">
+                  {item?.MaHang ? `${item.MaHang}` : ""}
+                  {item?.Lot ? ` · LOT ${item.Lot}` : ""}
+                  {item?.SoRoll ? ` · Roll ${item.SoRoll}` : ""}
+                  <span className="font-extrabold text-slate-700 sm:hidden">
+                    {" "}
+                    · {existingPoints}
+                    {totalPendingPoints > 0 ? `+${totalPendingPoints}` : ""}đ
+                  </span>
                 </p>
               </div>
 
-              <div className="flex shrink-0 items-center gap-2">
-                {/* Bộ đếm điểm realtime */}
-                <div className="hidden items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 sm:flex">
+              <div className="flex shrink-0 items-center gap-1.5">
+                <div className="hidden items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 sm:flex">
                   <div className="text-right">
                     <span className="block text-[10px] font-bold uppercase text-slate-400">
                       Điểm cây
@@ -818,9 +845,9 @@ export default function QuickFabricDefectModal({
                     disabled={isSubmitting}
                     onClick={handleUndo}
                     title="Hoàn tác thao tác vừa chạm"
-                    className="inline-flex h-10 touch-manipulation items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-2.5 text-xs font-extrabold text-amber-800 transition hover:bg-amber-100 active:scale-95 disabled:opacity-40"
+                    className="inline-flex h-9 touch-manipulation items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-2 text-xs font-extrabold text-amber-800 transition hover:bg-amber-100 active:scale-95 disabled:opacity-40"
                   >
-                    <RotateCcw size={15} />
+                    <RotateCcw size={14} />
                     <span className="hidden sm:inline">Hoàn tác</span>
                   </button>
                 )}
@@ -830,70 +857,67 @@ export default function QuickFabricDefectModal({
                   disabled={isSubmitting}
                   onClick={handleRequestClose}
                   aria-label="Đóng bảng kiểm lỗi"
-                  className="grid size-10 touch-manipulation place-items-center rounded-xl bg-slate-100 text-slate-600 transition hover:bg-slate-200 active:scale-95 disabled:opacity-40"
+                  className="grid size-9 touch-manipulation place-items-center rounded-xl bg-slate-100 text-slate-600 transition hover:bg-slate-200 active:scale-95 disabled:opacity-40"
                 >
-                  <X size={20} strokeWidth={2.5} />
+                  <X size={19} strokeWidth={2.5} />
                 </button>
               </div>
             </div>
 
-            {/* Thanh chọn mức điểm 1 / 2 / 3 / 4 siêu lớn, 1 chạm */}
-            <div className="mt-3">
-              <div className="mb-1.5 flex items-center justify-between text-[11px] font-bold text-slate-500">
-                <span>1. Chọn mức điểm rồi chạm trực tiếp vào lỗi bên dưới</span>
-                <span className="font-extrabold tabular-nums text-slate-700 sm:hidden">
-                  Điểm: {existingPoints}
-                  {totalPendingPoints > 0 && (
-                    <span className="text-egmf-primary">
-                      {" "}
-                      +{totalPendingPoints}đ
+            {/* Thanh chọn mức điểm 1 / 2 / 3 / 4 gọn & to rõ */}
+            <div className="mt-2 grid grid-cols-4 gap-1.5 sm:gap-2">
+              {POINT_OPTIONS.map((opt) => {
+                const active = activePoint === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={() => setActivePoint(opt.value)}
+                    aria-pressed={active}
+                    className={`flex min-h-[42px] touch-manipulation flex-col items-center justify-center rounded-xl border-2 px-1 py-1 transition active:scale-[0.97] ${
+                      active ? opt.activeClass : opt.idleClass
+                    }`}
+                  >
+                    <span className="text-[15px] font-black leading-none sm:text-base">
+                      {opt.shortLabel}
                     </span>
-                  )}
-                </span>
-              </div>
-              <div className="grid grid-cols-4 gap-2">
-                {POINT_OPTIONS.map((opt) => {
-                  const active = activePoint === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      disabled={isSubmitting}
-                      onClick={() => setActivePoint(opt.value)}
-                      aria-pressed={active}
-                      className={`flex min-h-[48px] touch-manipulation flex-col items-center justify-center rounded-xl border-2 px-1 py-1.5 transition active:scale-[0.97] ${
-                        active ? opt.activeClass : opt.idleClass
+                    <span
+                      className={`mt-0.5 text-[10px] font-bold leading-none ${
+                        active ? "text-white/90" : "opacity-75"
                       }`}
                     >
-                      <span className="text-base font-black leading-none sm:text-lg">
-                        {opt.shortLabel}
-                      </span>
-                      <span
-                        className={`mt-0.5 text-[10px] font-bold leading-none ${
-                          active ? "text-white/90" : "opacity-75"
-                        }`}
-                      >
-                        {opt.hint}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+                      {opt.hint}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </header>
 
-          {/* 2. BODY: TRÁI = LƯỚI CHỌN LỖI 1 CHẠM | PHẢI (TABLET) = HÀNG ĐỢI LỖI CHỜ XÁC NHẬN */}
-          <div className="grid min-h-0 flex-1 md:grid-cols-[minmax(0,1.45fr)_minmax(300px,1fr)]">
-            {/* Cột trái: Tìm kiếm + Lỗi hay dùng + Lưới lỗi */}
-            <div className="flex min-h-0 flex-col border-slate-200 p-3 sm:p-4 md:border-r">
+          {/* 2. BODY: CUỘN ĐỘC LẬP — KHÔNG BAO GIỜ ĐẨY FOOTER RA KHỎI MÀN HÌNH */}
+          <div className="grid min-h-0 min-w-0 flex-1 overflow-hidden md:grid-cols-[minmax(0,1.4fr)_minmax(290px,1fr)]">
+            {/* Trên Mobile, nếu đang mở Xem/Sửa hàng đợi thì hiện panel hàng đợi thay thế lưới lỗi để Footer luôn ghim chặt */}
+            {mobileQueueOpen && (
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white p-3 md:hidden">
+                {renderQueuePanel()}
+              </div>
+            )}
+
+            {/* Cột trái: Tìm kiếm + Hay dùng + Lưới chọn lỗi Tiếng Việt */}
+            <div
+              className={`${
+                mobileQueueOpen ? "hidden md:flex" : "flex"
+              } min-h-0 min-w-0 flex-col overflow-hidden border-slate-200 p-2.5 sm:p-4 md:border-r`}
+            >
               {/* Tìm nhanh lỗi */}
-              <div className="flex h-11 shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 shadow-2xs transition focus-within:border-egmf-primary focus-within:ring-4 focus-within:ring-egmf-primary/10">
-                <Search size={17} className="shrink-0 text-egmf-primary" />
+              <div className="flex h-10 shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 shadow-2xs transition focus-within:border-egmf-primary focus-within:ring-4 focus-within:ring-egmf-primary/10">
+                <Search size={16} className="shrink-0 text-egmf-primary" />
                 <input
                   type="search"
                   value={searchKeyword}
                   onChange={(e) => setSearchKeyword(e.target.value)}
-                  placeholder="Tìm nhanh mã lỗi hoặc tên lỗi..."
+                  placeholder="Tìm nhanh mã hoặc tên lỗi tiếng Việt..."
                   aria-label="Tìm nhanh lỗi vải"
                   autoComplete="off"
                   className="h-full min-w-0 flex-1 bg-transparent text-sm font-semibold text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-400 [&::-webkit-search-cancel-button]:hidden"
@@ -903,24 +927,28 @@ export default function QuickFabricDefectModal({
                     type="button"
                     onClick={() => setSearchKeyword("")}
                     aria-label="Xóa từ khóa tìm lỗi"
-                    className="grid size-7 place-items-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200"
+                    className="grid size-6 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200"
                   >
-                    <X size={15} />
+                    <X size={14} />
                   </button>
                 )}
               </div>
 
-              {/* Hàng lỗi hay dùng (khi không đang gõ tìm kiếm) */}
+              {/* Hàng lỗi hay dùng (chỉ tiếng Việt, không tràn viền) */}
               {!searchKeyword && quickRecentDefects.length > 0 && (
-                <div className="mt-2.5 shrink-0">
-                  <div className="mb-1.5 flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wide text-slate-400">
-                    <Sparkles size={12} className="text-amber-500" />
-                    <span>Hay dùng (chạm để +1)</span>
+                <div className="mt-2 shrink-0 min-w-0">
+                  <div className="mb-1 flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wide text-slate-400">
+                    <Sparkles size={11} className="text-amber-500" />
+                    <span>Hay dùng</span>
                   </div>
-                  <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <div className="flex min-w-0 gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {quickRecentDefects.map((defect) => {
                       const summary = pendingSummaryByCode.get(
                         String(defect.MaLoi),
+                      );
+                      const viName = getVietnameseDefectName(
+                        defect.TenLoi,
+                        defect.MaLoi,
                       );
                       return (
                         <button
@@ -928,17 +956,15 @@ export default function QuickFabricDefectModal({
                           type="button"
                           disabled={isSubmitting}
                           onClick={() => handleTapDefect(defect)}
-                          className={`inline-flex shrink-0 touch-manipulation items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-extrabold transition active:scale-95 ${
+                          className={`inline-flex max-w-[165px] shrink-0 touch-manipulation items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-extrabold transition active:scale-95 ${
                             summary
                               ? "border-egmf-primary bg-egmf-primary text-white shadow-2xs"
                               : "border-slate-200 bg-white text-slate-700 hover:border-egmf-primary hover:text-egmf-primary"
                           }`}
                         >
-                          <span className="max-w-[140px] truncate">
-                            {defect.TenLoi}
-                          </span>
+                          <span className="min-w-0 truncate">{viName}</span>
                           {summary && (
-                            <span className="rounded-full bg-white/25 px-1.5 py-0.5 text-[10px] font-black tabular-nums">
+                            <span className="shrink-0 rounded-full bg-white/25 px-1.5 py-0.5 text-[10px] font-black tabular-nums">
                               {summary.count}
                             </span>
                           )}
@@ -949,15 +975,15 @@ export default function QuickFabricDefectModal({
                 </div>
               )}
 
-              {/* Lưới thẻ lỗi lớn tối ưu cảm ứng */}
-              <div className="mt-2.5 min-h-0 flex-1 overflow-y-auto pr-0.5">
+              {/* Lưới thẻ lỗi tiếng Việt — min-w-0 + overflow-hidden chống tràn tuyệt đối */}
+              <div className="mt-2 min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden pr-0.5">
                 {catalogLoading ? (
-                  <div className="flex flex-col items-center justify-center gap-2 py-14 text-sm font-semibold text-slate-500">
-                    <Loader2 size={26} className="animate-spin text-egmf-primary" />
+                  <div className="flex flex-col items-center justify-center gap-2 py-12 text-sm font-semibold text-slate-500">
+                    <Loader2 size={24} className="animate-spin text-egmf-primary" />
                     <span>Đang tải danh sách lỗi vải...</span>
                   </div>
                 ) : filteredCatalog.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-12 text-center">
+                  <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-10 text-center">
                     <p className="m-0 text-sm font-bold text-slate-700">
                       Không tìm thấy lỗi phù hợp
                     </p>
@@ -975,6 +1001,7 @@ export default function QuickFabricDefectModal({
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5">
                     {filteredCatalog.map((defect) => {
                       const code = String(defect.MaLoi);
+                      const viName = getVietnameseDefectName(defect.TenLoi, code);
                       const summary = pendingSummaryByCode.get(code);
                       const isJustTapped = lastTappedCode === code;
                       const activePtStyle = getPointStyle(activePoint);
@@ -991,7 +1018,7 @@ export default function QuickFabricDefectModal({
                               handleTapDefect(defect);
                             }
                           }}
-                          className={`relative flex min-h-[82px] cursor-pointer select-none flex-col justify-between rounded-2xl border-2 p-2.5 text-left transition-all duration-100 touch-manipulation active:scale-[0.96] sm:min-h-[90px] sm:p-3 ${
+                          className={`relative flex min-h-[76px] min-w-0 cursor-pointer select-none flex-col justify-between overflow-hidden rounded-2xl border-2 p-2.5 text-left transition-all duration-100 touch-manipulation active:scale-[0.96] sm:min-h-[84px] sm:p-3 ${
                             isJustTapped
                               ? "scale-[0.97] border-egmf-primary bg-egmf-primary-tint ring-4 ring-egmf-primary/20"
                               : summary
@@ -999,9 +1026,9 @@ export default function QuickFabricDefectModal({
                                 : "border-slate-200 bg-white hover:border-egmf-primary-border hover:bg-slate-50/80"
                           }`}
                         >
-                          <div className="flex items-start justify-between gap-1.5">
+                          <div className="flex min-w-0 items-start justify-between gap-1">
                             <span
-                              className={`rounded-md px-1.5 py-0.5 font-mono text-[11px] font-extrabold leading-tight ${
+                              className={`shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[11px] font-extrabold leading-tight ${
                                 summary
                                   ? "bg-egmf-primary text-white"
                                   : "bg-slate-100 text-slate-600"
@@ -1011,14 +1038,14 @@ export default function QuickFabricDefectModal({
                             </span>
 
                             {summary ? (
-                              <div className="flex items-center gap-1">
+                              <div className="flex shrink-0 items-center gap-1">
                                 <button
                                   type="button"
                                   disabled={isSubmitting}
                                   onClick={(e) =>
                                     handleQuickDecrementCode(code, e)
                                   }
-                                  aria-label={`Giảm 1 lỗi ${defect.TenLoi}`}
+                                  aria-label={`Giảm 1 lỗi ${viName}`}
                                   className="grid size-6 place-items-center rounded-md border border-blue-200 bg-white text-slate-700 hover:border-rose-300 hover:text-rose-600 active:scale-90"
                                 >
                                   <Minus size={13} strokeWidth={2.8} />
@@ -1029,24 +1056,24 @@ export default function QuickFabricDefectModal({
                               </div>
                             ) : (
                               <span
-                                className={`rounded-md border px-1.5 py-0.5 text-[10px] font-extrabold opacity-75 ${activePtStyle.chipClass}`}
+                                className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-extrabold opacity-80 ${activePtStyle.chipClass}`}
                               >
                                 +{activePoint}đ
                               </span>
                             )}
                           </div>
 
-                          <p className="m-0 mt-1.5 line-clamp-2 text-[13px] font-extrabold leading-snug text-slate-900 sm:text-sm">
-                            {defect.TenLoi}
+                          <p className="m-0 mt-1.5 break-words [overflow-wrap:anywhere] line-clamp-2 text-[13px] font-extrabold leading-snug text-slate-900 sm:text-sm">
+                            {viName}
                           </p>
 
                           {summary && (
-                            <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                            <div className="mt-1 flex flex-wrap items-center gap-1">
                               {Object.entries(summary.byPoint).map(
                                 ([pt, qty]) => (
                                   <span
                                     key={pt}
-                                    className={`rounded px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums border ${getPointStyle(Number(pt)).chipClass}`}
+                                    className={`rounded border px-1 py-0.5 text-[10px] font-extrabold tabular-nums ${getPointStyle(Number(pt)).chipClass}`}
                                   >
                                     {qty}×{pt}đ
                                   </span>
@@ -1063,29 +1090,22 @@ export default function QuickFabricDefectModal({
             </div>
 
             {/* Cột phải (hiển thị luôn trên Tablet / Desktop >= md) */}
-            <aside className="hidden min-h-0 flex-col bg-white p-3.5 md:flex">
+            <aside className="hidden min-h-0 min-w-0 flex-col overflow-hidden bg-white p-3.5 md:flex">
               {renderQueuePanel()}
             </aside>
           </div>
 
-          {/* 3. MOBILE QUEUE DRAWER (NHẤN THANH TÓM TẮT ĐỂ XEM/SỬA LỖI ĐANG CHỌN) */}
-          {mobileQueueOpen && (
-            <div className="border-t border-slate-200 bg-white p-3 md:hidden">
-              <div className="h-[min(42dvh,320px)]">{renderQueuePanel()}</div>
-            </div>
-          )}
-
-          {/* 4. STICKY FOOTER: TÓM TẮT + XÁC NHẬN + LƯU & QUÉT CÂY KHÁC */}
-          <footer className="shrink-0 border-t border-slate-200 bg-white px-3 py-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(15,23,42,0.06)] sm:px-5 sm:py-3">
-            {/* Thanh mở rộng hàng đợi trên Mobile */}
+          {/* 3. STICKY FOOTER: LUÔN GHIM CHẶT Ở ĐÁY — KHÔNG BAO GIỜ PHẢI SCROLL ĐỂ THẤY NÚT XÁC NHẬN */}
+          <footer className="shrink-0 border-t border-slate-200 bg-white px-3 py-2 pb-[calc(8px+env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(15,23,42,0.06)] sm:px-5 sm:py-2.5">
+            {/* Thanh mở rộng / quay lại trên Mobile */}
             <button
               type="button"
               onClick={() => setMobileQueueOpen((prev) => !prev)}
-              className="mb-2 flex w-full touch-manipulation items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-left md:hidden"
+              className="mb-2 flex w-full min-w-0 touch-manipulation items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-left md:hidden"
             >
-              <div className="flex items-center gap-2 text-xs font-extrabold text-slate-800">
+              <div className="flex min-w-0 items-center gap-2 text-xs font-extrabold text-slate-800">
                 <span
-                  className={`inline-flex items-center justify-center rounded-lg px-2 py-0.5 text-xs font-black tabular-nums ${
+                  className={`inline-flex shrink-0 items-center justify-center rounded-lg px-2 py-0.5 text-xs font-black tabular-nums ${
                     totalPendingCount > 0
                       ? "bg-egmf-primary text-white"
                       : "bg-slate-200 text-slate-600"
@@ -1093,14 +1113,14 @@ export default function QuickFabricDefectModal({
                 >
                   {totalPendingCount} lỗi
                 </span>
-                <span>
+                <span className="truncate">
                   {totalPendingPoints > 0
                     ? `+${totalPendingPoints} điểm mới`
-                    : `Đã lưu trên cây: ${savedDefects.length} dòng`}
+                    : `Đã lưu: ${savedDefects.length} dòng`}
                 </span>
               </div>
-              <span className="inline-flex items-center gap-1 text-xs font-bold text-egmf-primary">
-                <span>{mobileQueueOpen ? "Ẩn chi tiết" : "Xem / Sửa"}</span>
+              <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-egmf-primary">
+                <span>{mobileQueueOpen ? "Chọn thêm lỗi" : "Xem / Sửa"}</span>
                 {mobileQueueOpen ? (
                   <ChevronDown size={15} />
                 ) : (
@@ -1124,18 +1144,19 @@ export default function QuickFabricDefectModal({
                   type="button"
                   disabled={isSubmitting || pendingEntries.length === 0}
                   onClick={() => handleConfirmSave({ scanNext: false })}
-                  className="inline-flex min-h-[48px] touch-manipulation items-center justify-center gap-1.5 rounded-xl bg-egmf-primary px-3.5 text-sm font-extrabold text-white shadow-egmf-primary-compact transition hover:bg-egmf-primary-strong active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-[170px] sm:px-5"
+                  className="inline-flex min-h-[46px] min-w-0 touch-manipulation items-center justify-center gap-1.5 rounded-xl bg-egmf-primary px-3 text-sm font-extrabold text-white shadow-egmf-primary-compact transition hover:bg-egmf-primary-strong active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-[170px] sm:px-5"
                 >
                   {submittingMode === "save" ? (
                     <>
-                      <Loader2 size={17} className="animate-spin" />
-                      <span>Đang lưu...</span>
+                      <Loader2 size={16} className="shrink-0 animate-spin" />
+                      <span className="truncate">Đang lưu...</span>
                     </>
                   ) : (
                     <>
-                      <Check size={18} strokeWidth={2.7} />
-                      <span>
-                        Xác nhận{totalPendingCount > 0 ? ` (${totalPendingCount})` : ""}
+                      <Check size={17} strokeWidth={2.7} className="shrink-0" />
+                      <span className="truncate">
+                        Xác nhận
+                        {totalPendingCount > 0 ? ` (${totalPendingCount})` : ""}
                       </span>
                     </>
                   )}
@@ -1146,19 +1167,23 @@ export default function QuickFabricDefectModal({
                     type="button"
                     disabled={isSubmitting}
                     onClick={() => handleConfirmSave({ scanNext: true })}
-                    className="inline-flex min-h-[48px] touch-manipulation items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-[205px] sm:px-5"
+                    className="inline-flex min-h-[46px] min-w-0 touch-manipulation items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-[195px] sm:px-5"
                   >
                     {submittingMode === "save-and-scan" ? (
                       <>
-                        <Loader2 size={17} className="animate-spin" />
-                        <span>Đang lưu...</span>
+                        <Loader2 size={16} className="shrink-0 animate-spin" />
+                        <span className="truncate">Đang lưu...</span>
                       </>
                     ) : (
                       <>
-                        <ScanBarcode size={18} strokeWidth={2.3} />
+                        <ScanBarcode
+                          size={17}
+                          strokeWidth={2.3}
+                          className="shrink-0"
+                        />
                         <span className="truncate">
                           {totalPendingCount > 0
-                            ? "Lưu & Quét cây khác"
+                            ? "Lưu & Quét tiếp"
                             : "Quét cây khác"}
                         </span>
                       </>

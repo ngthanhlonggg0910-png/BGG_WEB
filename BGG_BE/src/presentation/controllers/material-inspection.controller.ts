@@ -8,6 +8,8 @@ import {
   Query,
 } from '@nestjs/common';
 import type {
+  AccessoryInspectionManageListRequestDTO,
+  AccessoryInspectionReportDataRequestDTO,
   CreateAccessoryDefectCatalogRequestDTO,
   UpdateAccessoryDefectCatalogRequestDTO,
   wh_chitietphieugiamdinh_capnhat_tilekiem_RequestDTO,
@@ -18,6 +20,8 @@ import type {
 import type {
   AccessoryDefectCatalogDeleteResponseDTO,
   AccessoryDefectCatalogMutationResponseDTO,
+  AccessoryInspectionManageListResponseDTO,
+  AccessoryInspectionReportDataResponseDTO,
   WH_ChiTietPhieuGiamDinh_KiemPhuLieu_Delete_ResponseDTO,
   WH_ChiTietPhieuGiamDinh_KiemPhuLieu_ResponseDTO,
   wh_chitietphieugiamdinh_capnhat_tilekiem_ResponseDTO,
@@ -119,5 +123,19 @@ export class MaterialInspectionController {
     @Body() dto: wh_UpdateOrInsertKiemPhuLieu_KhaiBaoLoiPL_Mobile_RequestDTO,
   ): Promise<wh_UpdateOrInsertKiemPhuLieu_KhaiBaoLoiPL_Mobile_ResponseDTO> {
     return this.materialInspectionService.khaiBaoLoiPhuLieu(dto);
+  }
+
+  @Post('manage/list')
+  getAccessoryManageList(
+    @Body() dto: AccessoryInspectionManageListRequestDTO,
+  ): Promise<AccessoryInspectionManageListResponseDTO> {
+    return this.materialInspectionService.getAccessoryManageList(dto);
+  }
+
+  @Post('report-data')
+  getAccessoryReportData(
+    @Body() dto: AccessoryInspectionReportDataRequestDTO,
+  ): Promise<AccessoryInspectionReportDataResponseDTO> {
+    return this.materialInspectionService.getAccessoryReportData(dto);
   }
 }

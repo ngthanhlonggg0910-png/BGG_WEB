@@ -73,12 +73,13 @@ export class FabricInspectionService implements IFabricInspectionService {
         dto.TKId,
         dto.MaHang,
       );
-      if (!result || result.length === 0)
-        throw new NotFoundException('Không tìm thấy danh sách Phiếu kiểm vải');
       return {
         success: true,
-        message: 'Lấy danh sách phiểu kiểm vải thành công',
-        data: result,
+        message:
+          result && result.length > 0
+            ? 'Lấy danh sách phiếu kiểm vải thành công'
+            : 'Chưa có phiếu kiểm vải nào',
+        data: result ?? [],
       };
     } catch (error) {
       if (error instanceof HttpException) throw error;
@@ -302,6 +303,7 @@ export class FabricInspectionService implements IFabricInspectionService {
         dto.SoLuongThucTe,
         dto.NguoiXongCay,
         dto.TrongLuongVai,
+        dto.BuLoi,
       );
 
       return {

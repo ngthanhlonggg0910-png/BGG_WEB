@@ -6,6 +6,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type {
+  AccessoryInspectionManageListRequestDTO,
+  AccessoryInspectionReportDataRequestDTO,
   CreateAccessoryDefectCatalogRequestDTO,
   UpdateAccessoryDefectCatalogRequestDTO,
   wh_chitietphieugiamdinh_capnhat_tilekiem_RequestDTO,
@@ -16,6 +18,8 @@ import type {
 import type {
   AccessoryDefectCatalogDeleteResponseDTO,
   AccessoryDefectCatalogMutationResponseDTO,
+  AccessoryInspectionManageListResponseDTO,
+  AccessoryInspectionReportDataResponseDTO,
   WH_ChiTietPhieuGiamDinh_KiemPhuLieu_Delete_ResponseDTO,
   WH_ChiTietPhieuGiamDinh_KiemPhuLieu_ResponseDTO,
   wh_chitietphieugiamdinh_capnhat_tilekiem_ResponseDTO,
@@ -399,5 +403,44 @@ export class MaterialInspectionService implements IMaterialInspectionService {
         data: null,
       };
     }
+  }
+
+  async getAccessoryManageList(
+    dto: AccessoryInspectionManageListRequestDTO,
+  ): Promise<AccessoryInspectionManageListResponseDTO> {
+    const result =
+      await this.materialInspectionRepository.getAccessoryManageList({
+        tuNgay: dto?.tuNgay,
+        denNgay: dto?.denNgay,
+        maPhieu: dto?.maPhieu,
+        maHang: dto?.maHang,
+        khachHang: dto?.khachHang,
+        inspectionStatus: dto?.inspectionStatus,
+      });
+
+    return {
+      success: true,
+      message: 'Lấy danh sách phiếu kiểm phụ liệu thành công',
+      data: result.items,
+      meta: {
+        tuNgay: result.tuNgay,
+        denNgay: result.denNgay,
+      },
+    };
+  }
+
+  async getAccessoryReportData(
+    dto: AccessoryInspectionReportDataRequestDTO,
+  ): Promise<AccessoryInspectionReportDataResponseDTO> {
+    const data =
+      await this.materialInspectionRepository.getAccessoryReportData(
+        dto?.pgdIds || [],
+      );
+
+    return {
+      success: true,
+      message: 'Lấy dữ liệu biên bản kiểm phụ liệu thành công',
+      data,
+    };
   }
 }

@@ -115,6 +115,7 @@ export async function xongCayVai(payload) {
       SoLuongThucTe: payload.SoLuongThucTe,
       NguoiXongCay: payload.NguoiXongCay,
       TrongLuongVai: payload.TrongLuongVai,
+      BuLoi: payload.BuLoi,
     },
   );
 }

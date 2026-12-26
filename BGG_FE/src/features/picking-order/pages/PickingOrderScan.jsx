@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Keyboard, ScanBarcode, ScanQrCode } from "lucide-react";
+import { Camera, Check, Keyboard, ScanBarcode, ScanQrCode } from "lucide-react";
 import MainLayout from "../../../layouts/MainLayout/MainLayout";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getCurrentUser } from "../../../shared/auth/session";
@@ -8,6 +8,8 @@ import {
   showSuccessToast,
   showWarningToast,
 } from "../../../shared/components/ui/CustomToast";
+import BarcodeScannerModal from "../../../shared/components/ui/BarcodeScannerModal";
+import { useBarcodeScanner } from "../../../shared/hooks/useBarcodeScanner";
 import { taoPhieuKiemVaiAuto } from "../../fabric-inspection/api/fabric-inspections.api";
 import { themCayTaiPhieu } from "../../fabric-inspection/api/fabric-inspections.api";
 import { kiemTraCayDeNoi } from "../../cutting-management/api/cutting.api";
@@ -17,6 +19,7 @@ export default function PickingOrderScan() {
   const navigate = useNavigate();
 
   const [basketCode, setBasketCode] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const scanType =
     location.state?.scanType ??
@@ -40,14 +43,15 @@ export default function PickingOrderScan() {
   const TKId = user?.data?.TKId;
   const inputRef = useRef(null);
 
-  const handleScan = async (e) => {
-    e.preventDefault();
+  const processCode = async (rawCode) => {
+    const code = String(rawCode ?? "").trim();
 
-    const code = inputRef.current?.value.trim() ?? basketCode.trim();
-
-    if (!code) {
+    if (!code || submitting) {
       return;
     }
+
+    setSubmitting(true);
+    try {
 
     // TRƯỜNG HỢP 1: SOẠN HÀNG - QUÉT MÃ RỔ
     if (scanType === "picking") {
@@ -73,29 +77,42 @@ export default function PickingOrderScan() {
       }
     }
 
-    //TRƯỜNG HỢP 2: TẠO PHIẾU KIỂM VẢI
+    //TRƯỜNG HỢP 2: TẠO PHIẾU KIỂM VẢI HOẶC VÀO THẲNG PHIẾU NẾU CÂY ĐÃ CÓ
     if (scanType === "fabric-inspection") {
       try {
         const response = await taoPhieuKiemVaiAuto(TKId, code);
 
-        // 1. SQL báo thất bại
-        if (!response.success) {
-          showErrorToast(response.message);
+        const targetPkvId =
+          response?.data?.ExistingPKVId ?? response?.data?.PKVID ?? null;
+        const resolvedMaCay = response?.data?.MaCayVai || code;
+
+        // Cây đã có trong phiếu kiểm -> mở thẳng phiếu kiểm đó luôn
+        if (
+          targetPkvId &&
+          (response?.data?.ExistingPKVId || response?.data?.SoPhieuKiem == null)
+        ) {
+          showSuccessToast(
+            response?.message ||
+              `Mở phiếu kiểm ${response?.data?.ExistingSoPhieuKiem || targetPkvId}`,
+          );
+          navigate(`/fabric-inspection/${targetPkvId}/rolls`, {
+            state: { scannedMaCay: resolvedMaCay },
+          });
           return;
         }
 
-        // 2. Cây đã tồn tại trong phiếu khác
-        if (response.data.SoPhieuKiem == null) {
-          showErrorToast(response.message);
+        // SQL báo thất bại và không có phiếu sẵn
+        if (!response?.success || !targetPkvId) {
+          showErrorToast(response?.message || "Tạo phiếu kiểm vải thất bại");
           return;
         }
 
-        // 3. Thêm cây thành công
+        // Thêm cây / tạo phiếu thành công
         showSuccessToast(response.message);
 
         // Chuyển đến phiếu kiểm vải
-        navigate(`/fabric-inspection/${response.data.PKVID}/rolls`, {
-          state: { scannedMaCay: code },
+        navigate(`/fabric-inspection/${targetPkvId}/rolls`, {
+          state: { scannedMaCay: resolvedMaCay },
         });
       } catch (error) {
         showErrorToast(
@@ -105,7 +122,7 @@ export default function PickingOrderScan() {
       }
     }
 
-    //TH3: THÊM CÂY VẢI VÀO PHIẾU HIỆN TẠI
+    //TH3: THÊM CÂY VẢI VÀO PHIẾU HIỆN TẠI (NẾU CÂY ĐÃ CÓ TRONG PHIẾU -> VÀO THẲNG PHIẾU ĐÓ)
     if (scanType === "ADD_ROLL_TO_INSPECTION") {
       try {
         const payload = {
@@ -114,11 +131,20 @@ export default function PickingOrderScan() {
           PKVId: PKVId,
         };
         const response = await themCayTaiPhieu(payload);
+        const resolvedMaCay = response?.data?.MaCayVai || code;
 
         if (response.success && response.data?.ThanhCong === 1) {
           showSuccessToast(response.data.ThongBao);
           navigate(`/fabric-inspection/${PKVId}/rolls`, {
-            state: { scannedMaCay: code },
+            state: { scannedMaCay: resolvedMaCay },
+          });
+        } else if (response?.data?.ExistingPKVId) {
+          showSuccessToast(
+            response.data.ThongBao ||
+              `Cây vải đã có trong phiếu ${response.data.ExistingSoPhieuKiem || response.data.ExistingPKVId}`,
+          );
+          navigate(`/fabric-inspection/${response.data.ExistingPKVId}/rolls`, {
+            state: { scannedMaCay: resolvedMaCay },
           });
         } else {
           showErrorToast(response.message);
@@ -199,15 +225,79 @@ export default function PickingOrderScan() {
       }
     }
     return;
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleScan = async (e) => {
+    e.preventDefault();
+    const code = inputRef.current?.value.trim() ?? basketCode.trim();
+    await processCode(code);
+  };
+
+  const {
+    cameraFeatures,
+    closeScanner,
+    openScanner,
+    scanError,
+    scanStatus,
+    scanTarget,
+    setZoom,
+    toggleTorch,
+    torchOn,
+    videoRef,
+  } = useBarcodeScanner((scannedValue) => {
+    const code = String(scannedValue ?? "").trim();
+    if (!code) return;
+    setBasketCode(code);
+    void processCode(code);
+  });
+
+  const handleOpenCamera = () => {
+    inputRef.current?.blur();
+    openScanner("picking-order-scan");
   };
 
   useEffect(() => {
     inputRef.current?.focus({ preventScroll: true });
   }, []);
 
+  const isFabricInspectionScan =
+    scanType === "fabric-inspection" || scanType === "ADD_ROLL_TO_INSPECTION";
+  const isFabricRollScan =
+    isFabricInspectionScan ||
+    scanType === "NOI_CAY_TAO_GOC" ||
+    scanType === "NOI_CAY_TIEP" ||
+    scanType === "HOACH_TOAN_THUONG";
+
+  const screenTitle = isFabricInspectionScan
+    ? "Quét mã cây vải"
+    : isFabricRollScan
+      ? "Quét mã cây vải"
+      : scanType === "picking" && kho === "NA"
+        ? "Quét mã rọ soạn hàng"
+        : "Quét rổ soạn hàng";
+
+  const headingTitle = isFabricRollScan
+    ? "Quét mã cây vải"
+    : scanType === "picking" && kho === "NA"
+      ? "Quét mã rọ"
+      : "Quét mã QR trắng";
+
+  const descriptionText = isFabricInspectionScan
+    ? "Dùng máy quét mã vạch, camera hoặc nhập mã cây vải để mở phiếu kiểm."
+    : isFabricRollScan
+      ? "Dùng máy quét mã vạch, camera hoặc nhập mã cây vải để tiếp tục."
+      : "Dùng máy quét mã vạch, camera hoặc nhập mã rổ để tiếp tục soạn hàng.";
+
+  const placeholderText = isFabricRollScan
+    ? "Nhập hoặc quét mã cây vải..."
+    : "Nhập hoặc quét mã ...";
+
   return (
-    <MainLayout screenTitle="Quét rổ soạn hàng">
-      <div className="flex min-h-0 flex-1 flex-col bg-egmf-surface px-4 py-5 sm:px-6 sm:py-8 md:px-8">
+    <MainLayout screenTitle={screenTitle}>
+      <div className="flex min-h-0 flex-1 flex-col bg-egmf-surface px-4 py-4 sm:px-6 sm:py-8 md:px-8">
         <section className="relative isolate mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col justify-center overflow-hidden rounded-2xl border border-egmf-border bg-white p-4 shadow-[0_12px_28px_rgba(15,23,42,0.08)] sm:p-7">
           <ScanQrCode
             aria-hidden="true"
@@ -215,31 +305,23 @@ export default function PickingOrderScan() {
             className="pointer-events-none absolute left-1/2 top-1/2 z-0 size-72 -translate-x-1/2 -translate-y-1/2 text-egmf-primary/15 sm:size-96"
           />
 
-          <div className="relative z-10 mb-6 text-center sm:mb-7">
+          <div className="relative z-10 mb-5 text-center sm:mb-7">
             <div className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl bg-egmf-primary-soft text-egmf-primary sm:mb-4 sm:size-14">
               <ScanBarcode size={27} strokeWidth={2} />
             </div>
 
             <h1 className="text-lg font-extrabold tracking-tight text-egmf-ink sm:text-2xl">
-              {scanType === "fabric-inspection" ||
-              scanType === "ADD_ROLL_TO_INSPECTION" ||
-              scanType === "NOI_CAY_TAO_GOC" ||
-              scanType === "NOI_CAY_TIEP" ||
-              scanType === "HOACH_TOAN_THUONG"
-                ? "Quét mã cây"
-                : scanType === "picking" && kho === "NA"
-                  ? "Quét mã rọ"
-                  : "Quét mã QR trắng"}
+              {headingTitle}
             </h1>
             <p className="mx-auto mt-1.5 max-w-md text-sm font-medium leading-5 text-egmf-ink-soft sm:mt-2 sm:leading-6 sm:text-[15px]">
-              Dùng máy quét mã vạch hoặc nhập mã rổ để tiếp tục soạn hàng.
+              {descriptionText}
             </p>
           </div>
 
           <form
             data-submit-on-scan="true"
             onSubmit={handleScan}
-            className="relative z-10"
+            className="relative z-10 space-y-3"
           >
             <div className="flex h-14 items-center gap-3 rounded-xl border border-egmf-border bg-egmf-surface px-3.5 transition-colors focus-within:border-egmf-primary focus-within:ring-4 focus-within:ring-egmf-primary/10">
               <ScanBarcode
@@ -254,23 +336,57 @@ export default function PickingOrderScan() {
                 type="text"
                 value={basketCode}
                 onChange={(e) => setBasketCode(e.target.value)}
-                placeholder="Nhập hoặc quét mã ..."
+                placeholder={placeholderText}
                 autoComplete="off"
                 spellCheck={false}
-                aria-label="Mã rổ"
+                aria-label={headingTitle}
                 className="min-w-0 flex-1 bg-transparent text-base font-semibold text-egmf-ink outline-none placeholder:font-medium placeholder:text-egmf-muted sm:text-[17px]"
               />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={handleOpenCamera}
+                disabled={submitting}
+                className="inline-flex min-h-12 touch-manipulation items-center justify-center gap-2 rounded-xl border border-egmf-primary-border bg-egmf-primary-tint px-3 text-sm font-extrabold text-egmf-primary transition hover:bg-egmf-primary-soft active:scale-[0.98] disabled:opacity-50"
+              >
+                <Camera size={18} strokeWidth={2.3} />
+                <span>Quét camera</span>
+              </button>
+
+              <button
+                type="submit"
+                disabled={submitting || !basketCode.trim()}
+                className="inline-flex min-h-12 touch-manipulation items-center justify-center gap-2 rounded-xl bg-egmf-primary px-3 text-sm font-extrabold text-white shadow-egmf-primary-compact transition hover:bg-egmf-primary-strong active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Check size={18} strokeWidth={2.6} />
+                <span>{submitting ? "Đang xử lý..." : "Xác nhận"}</span>
+              </button>
             </div>
           </form>
 
           <div className="relative z-10 mt-4 flex items-center justify-center gap-2 border-t border-egmf-border pt-4 text-center sm:mt-5 sm:pt-5">
             <Keyboard size={16} className="shrink-0 text-egmf-muted" />
             <p className="text-xs font-medium text-egmf-ink-soft sm:text-sm">
-              Mã quét từ camera sẽ được xử lý tự động.
+              Mã quét từ camera hoặc máy quét sẽ được xử lý tự động.
             </p>
           </div>
         </section>
       </div>
+
+      <BarcodeScannerModal
+        cameraFeatures={cameraFeatures}
+        error={scanError}
+        onClose={closeScanner}
+        open={Boolean(scanTarget)}
+        scanStatus={scanStatus}
+        setZoom={setZoom}
+        title={headingTitle}
+        toggleTorch={toggleTorch}
+        torchOn={torchOn}
+        videoRef={videoRef}
+      />
     </MainLayout>
   );
 }

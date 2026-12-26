@@ -5,6 +5,7 @@ import {
   ChevronRight,
   ClipboardList,
   Clock,
+  FileText,
   Loader2,
   Package,
   QrCode,
@@ -16,6 +17,8 @@ import {
 import { useLocation, useNavigate } from "react-router-dom";
 import MainLayout from "../../../layouts/MainLayout/MainLayout";
 import MappingQrListPage from "../../mapping-qr/pages/MappingQrListPage";
+import AccessoryInspectionManagementPanel from "../components/AccessoryInspectionManagementPanel";
+import AccessoryInspectionReportModal from "../components/AccessoryInspectionReportModal";
 import { getMaterialsByQrTrang } from "../../mapping-qr/api/mappingQrApi";
 import { showErrorToast } from "../../../shared/components/ui/CustomToast";
 import { formatDateTime } from "../../../shared/utils/formatDateTime";
@@ -57,7 +60,18 @@ export default function AccessoryInspectionListPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const qrInputRef = useRef(null);
-  const [activeMode, setActiveMode] = useState("carton"); // "carton" | "time"
+  const [activeMode, setActiveMode] = useState("carton"); // "carton" | "time" | "manage"
+  const [reportPgdIds, setReportPgdIds] = useState([]);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
+
+  const handleOpenReport = useCallback((ids) => {
+    const clean = (Array.isArray(ids) ? ids : [ids])
+      .map(Number)
+      .filter((id) => Number.isFinite(id) && id > 0);
+    if (clean.length === 0) return;
+    setReportPgdIds(clean);
+    setReportModalOpen(true);
+  }, []);
   const [barcode, setBarcode] = useState(() => {
     if (location.state?.scanNewCarton) return "";
     try {
@@ -216,28 +230,48 @@ export default function AccessoryInspectionListPage() {
   return (
     <MainLayout screenTitle="Kiểm phụ liệu">
       <main className="min-h-full bg-egmf-surface px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
-        <section className="mx-auto w-full max-w-4xl space-y-3.5 sm:space-y-4">
-          {/* Chuyển chế độ: Quét tem thùng (Mặc định) vs Theo thời gian + Nút Quản lý Danh mục lỗi */}
+        <section
+          className={`mx-auto w-full space-y-3.5 sm:space-y-4 ${
+            activeMode === "manage" ? "max-w-[1300px]" : "max-w-4xl"
+          }`}
+        >
+          {/* Chuyển chế độ: Quét tem thùng | Theo thời gian | Quản lý & Biên bản + Danh mục lỗi */}
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <nav
               aria-label="Chế độ tra cứu kiểm phụ liệu"
-              className="grid w-full max-w-md grid-cols-2 rounded-xl border border-egmf-primary-border-soft bg-white p-1.5 shadow-[0_3px_10px_rgba(37,99,235,0.07)]"
+              className="grid w-full max-w-xl grid-cols-3 rounded-xl border border-egmf-primary-border-soft bg-white p-1.5 shadow-[0_3px_10px_rgba(37,99,235,0.07)]"
             >
               <button
                 type="button"
                 onClick={() => setActiveMode("carton")}
-                className="flex min-h-10 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-egmf-primary to-blue-500 px-2.5 text-center text-xs font-bold text-white shadow-[0_4px_10px_rgba(37,99,235,0.22)] sm:text-sm"
+                className={`flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2 text-center text-xs font-bold transition sm:text-sm ${
+                  activeMode === "carton"
+                    ? "bg-gradient-to-r from-egmf-primary to-blue-500 text-white shadow-[0_4px_10px_rgba(37,99,235,0.22)]"
+                    : "text-egmf-ink-soft hover:bg-egmf-primary-tint hover:text-egmf-primary-strong"
+                }`}
               >
-                <ScanBarcode size={17} strokeWidth={2.3} />
+                <ScanBarcode size={16} strokeWidth={2.3} />
                 <span>Quét tem thùng</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveMode("time")}
-                className="flex min-h-10 items-center justify-center gap-2 rounded-lg px-2.5 text-center text-xs font-bold text-egmf-ink-soft transition-all duration-200 hover:bg-egmf-primary-tint hover:text-egmf-primary-strong sm:text-sm"
+                className="flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2 text-center text-xs font-bold text-egmf-ink-soft transition-all duration-200 hover:bg-egmf-primary-tint hover:text-egmf-primary-strong sm:text-sm"
               >
-                <SlidersHorizontal size={17} strokeWidth={2.3} />
+                <SlidersHorizontal size={16} strokeWidth={2.3} />
                 <span>Theo thời gian</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveMode("manage")}
+                className={`flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2 text-center text-xs font-bold transition sm:text-sm ${
+                  activeMode === "manage"
+                    ? "bg-gradient-to-r from-egmf-primary to-blue-500 text-white shadow-[0_4px_10px_rgba(37,99,235,0.22)]"
+                    : "text-egmf-ink-soft hover:bg-egmf-primary-tint hover:text-egmf-primary-strong"
+                }`}
+              >
+                <FileText size={16} strokeWidth={2.3} />
+                <span>Biên bản</span>
               </button>
             </nav>
 
@@ -250,6 +284,13 @@ export default function AccessoryInspectionListPage() {
               <span>Danh mục lỗi</span>
             </button>
           </div>
+
+          {activeMode === "manage" ? (
+            <AccessoryInspectionManagementPanel
+              onOpenReport={handleOpenReport}
+            />
+          ) : (
+          <>
 
           {/* Ô Quét / Nhập mã Tem thùng GPA */}
           <form
@@ -366,11 +407,29 @@ export default function AccessoryInspectionListPage() {
                     </div>
                   </div>
 
-                  <span
-                    className={`rounded-full border px-2.5 py-1 text-xs font-extrabold ${statusBadge.className}`}
-                  >
-                    {statusBadge.label}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    {firstItem?.PGDId && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleOpenReport([
+                            ...new Set(
+                              materials.map((m) => Number(m.PGDId)).filter(Boolean),
+                            ),
+                          ])
+                        }
+                        className="inline-flex items-center gap-1 rounded-xl bg-egmf-primary px-3 py-1.5 text-xs font-extrabold text-white shadow-2xs hover:bg-egmf-primary-strong"
+                      >
+                        <FileText size={14} />
+                        <span>Biên bản</span>
+                      </button>
+                    )}
+                    <span
+                      className={`rounded-full border px-2.5 py-1 text-xs font-extrabold ${statusBadge.className}`}
+                    >
+                      {statusBadge.label}
+                    </span>
+                  </div>
                 </div>
 
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-2 px-4 py-3 text-xs sm:grid-cols-4">
@@ -621,8 +680,16 @@ export default function AccessoryInspectionListPage() {
               </p>
             </div>
           )}
+          </>
+          )}
         </section>
       </main>
+
+      <AccessoryInspectionReportModal
+        open={reportModalOpen}
+        pgdIds={reportPgdIds}
+        onClose={() => setReportModalOpen(false)}
+      />
     </MainLayout>
   );
 }

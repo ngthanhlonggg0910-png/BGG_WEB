@@ -54,6 +54,8 @@ export class QM_PhieuKiemVai_CayVai_TheoPKVId {
   SoRoll: number;
   MaHang: string;
   Mua: string | null;
+  BuLoi?: number | null;
+  DVT?: string | null;
 }
 
 export class QM_PhieuKiemVai_Cay_ChiTiet_LayDanhSachLoi {
@@ -83,13 +85,19 @@ export class QM_DoKhoVai {
 
 export class QM_PhieuKiemVai_TaoPhieuKiem_Auto_Mobile {
   ThongBao: string;
-  PKVID: number;
-  SoPhieuKiem: string;
+  PKVID: number | null;
+  SoPhieuKiem: string | null;
+  ExistingPKVId?: number | null;
+  ExistingSoPhieuKiem?: string | null;
+  MaCayVai?: string | null;
 }
 
 export class QM_PhieuKiemVai_ThemCayVaoPhieu {
   ThanhCong: number;
   ThongBao: string;
+  ExistingPKVId?: number | null;
+  ExistingSoPhieuKiem?: string | null;
+  MaCayVai?: string | null;
 }
 
 export class QM_PhieuKiemVai_XoaPhieu {

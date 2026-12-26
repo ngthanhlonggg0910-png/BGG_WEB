@@ -6,6 +6,7 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  FileText,
   ListChecks,
   Loader2,
   PackageSearch,
@@ -19,6 +20,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import MainLayout from "../../../layouts/MainLayout/MainLayout";
 import DeclaredAccessoryDefectCard from "../components/DeclaredAccessoryDefectCard";
 import AccessoryDefectCatalogPanel from "../components/AccessoryDefectCatalogPanel";
+import AccessoryInspectionReportModal from "../components/AccessoryInspectionReportModal";
 import QuickAccessoryDefectModal from "../components/QuickAccessoryDefectModal";
 import ScannedRollsManagerSection from "../../mapping-qr/components/ScannedRollsManagerSection";
 import InspectionConfirmActions from "../../mapping-qr/components/InspectionConfirmActions";
@@ -143,6 +145,7 @@ export default function AccessoryQualityInspectionPage() {
   const [dsKhaiBaoLoi, setDsKhaiBaoLoi] = useState([]);
   const [isQuickDefectOpen, setIsQuickDefectOpen] = useState(false);
   const [isCatalogModalOpen, setIsCatalogModalOpen] = useState(false);
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
   const prevRollTotalRef = useRef(null);
   const statusInfoRef = useRef(statusInfo);
@@ -488,22 +491,34 @@ export default function AccessoryQualityInspectionPage() {
                 )}
               </div>
 
-              {/* Trạng thái kiểm hiện tại */}
-              {isPassActive ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-extrabold text-emerald-700">
-                  <CheckCircle2 size={14} />
-                  Đạt (Pass)
-                </span>
-              ) : isWaitingActive ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-extrabold text-amber-700">
-                  <Clock size={14} />
-                  Chờ xử lý
-                </span>
-              ) : (
-                <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">
-                  Chưa chốt KQ
-                </span>
-              )}
+              {/* Nút Biên bản + Trạng thái kiểm hiện tại */}
+              <div className="flex items-center gap-1.5">
+                {pgdId && (
+                  <button
+                    type="button"
+                    onClick={() => setIsReportModalOpen(true)}
+                    className="inline-flex items-center gap-1 rounded-lg bg-egmf-primary px-2.5 py-1 text-xs font-extrabold text-white shadow-2xs transition hover:bg-egmf-primary-strong active:scale-95"
+                  >
+                    <FileText size={13} />
+                    <span>Biên bản</span>
+                  </button>
+                )}
+                {isPassActive ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-extrabold text-emerald-700">
+                    <CheckCircle2 size={14} />
+                    Đạt (Pass)
+                  </span>
+                ) : isWaitingActive ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-extrabold text-amber-700">
+                    <Clock size={14} />
+                    Chờ xử lý
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">
+                    Chưa chốt KQ
+                  </span>
+                )}
+              </div>
             </div>
 
             <div className="px-3.5 py-2.5 sm:px-5 sm:py-3">
@@ -1053,6 +1068,12 @@ export default function AccessoryQualityInspectionPage() {
             </div>
           </div>
         </Modal>
+        {/* MODAL XEM & IN BIÊN BẢN KIỂM PHỤ LIỆU */}
+        <AccessoryInspectionReportModal
+          open={isReportModalOpen}
+          pgdIds={pgdId ? [Number(pgdId)] : []}
+          onClose={() => setIsReportModalOpen(false)}
+        />
       </div>
     </MainLayout>
   );

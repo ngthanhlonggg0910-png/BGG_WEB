@@ -30,13 +30,58 @@ export class FabricInspectionRepository implements IFabricInspectionRepository {
     MaHang: string,
   ): Promise<QM_PhieuKiemVai_TheoTKId[]> {
     const pool = await this.databaseService.getPool();
+    const maHangFilter = String(MaHang ?? '').trim();
+
     const result = await pool
       .request()
       .input('TKId', sql.BigInt, TKId)
-      .input('MaHang', sql.NVarChar(200), MaHang)
-      .execute('QM_PhieuKiemVai_TheoTKId');
+      .input('MaHang', sql.NVarChar(500), maHangFilter)
+      .query(`
+        DECLARE @TenNV NVARCHAR(500) = N'';
+        SELECT TOP 1 @TenNV = LTRIM(RTRIM(ISNULL(nv.HoVaTenLot, N'') + N' ' + ISNULL(nv.Ten, N'')))
+        FROM dbo.Lib_TaiKhoan tk
+        INNER JOIN dbo.Lib_NhanVien_TaiKhoan nvt
+          ON nvt.TenDangNhap = tk.TenDangNhap AND nvt.isActived = 1
+        INNER JOIN dbo.Lib_NhanVien nv ON nv.NVId = nvt.NVId
+        WHERE tk.UId = @TKId;
 
-    return result.recordset;
+        SELECT
+          p.PKVId,
+          p.SoPhieuKiem,
+          ISNULL(ncc.TenNgan, N'') AS TenNgan,
+          ISNULL(dh.MaHang, N'') AS MaHang,
+          p.CumPO,
+          p.NgayNhanVai,
+          p.NgayKiemVai,
+          p.SoLuongNhan,
+          p.SoLuongKiem,
+          p.ChungLoai,
+          p.NhanVienKiem,
+          p.Item,
+          p.ChungTu,
+          p.TrangThai,
+          p.MaMau,
+          p.CumPO AS Art,
+          p.LOT
+        FROM dbo.QM_PhieuKiemVai p
+        LEFT JOIN dbo.OMM_DonHang dh ON p.DHId = dh.DHId
+        LEFT JOIN dbo.Lib_NhaCungCap ncc ON ncc.NCCId = p.NCCId
+        WHERE ISNULL(p.TrangThai, N'') <> N'HoanTat'
+          AND (
+            p.TKId = @TKId
+            OR (
+              @TenNV <> N''
+              AND LTRIM(RTRIM(ISNULL(p.NhanVienKiem, N''))) = @TenNV
+            )
+          )
+          AND (
+            @MaHang = N''
+            OR ISNULL(dh.MaHang, N'') LIKE N'%' + @MaHang + N'%'
+          )
+        ORDER BY p.NgayKiemVai DESC, p.SoPhieuKiem DESC
+      `);
+
+    return result.recordset || [];
   }
 
   async loadCayVaiTheoPhieuKiem(
@@ -49,7 +94,58 @@ export class FabricInspectionRepository implements IFabricInspectionRepository {
       .input('PKVId', sql.BigInt, PKVId)
       .input('MaCay', sql.NVarChar(200), MaCay)
       .execute('QM_PhieuKiemVai_CayVai_TheoPKVId');
-    return result.recordset;
+
+    const rows: QM_PhieuKiemVai_CayVai_TheoPKVId[] = result.recordset || [];
+    if (rows.length === 0) return rows;
+
+    const ctIds = Array.from(
+      new Set(
+        rows
+          .map((r) => Number(r.CTId))
+          .filter((id) => Number.isSafeInteger(id) && id > 0),
+      ),
+    );
+    if (ctIds.length === 0) return rows;
+
+    try {
+      const extraReq = pool.request();
+      const paramNames = ctIds.map((id, idx) => {
+        extraReq.input(`ct${idx}`, sql.BigInt, id);
+        return `@ct${idx}`;
+      });
+      const extraRes = await extraReq.query(`
+        SELECT
+          c.CTId,
+          CONVERT(float, c.BuLoi) AS BuLoi,
+          ISNULL(NULLIF(LTRIM(RTRIM(ISNULL(npl.DVT, N''))), N''), N'') AS DVT
+        FROM dbo.QM_PhieuKiemVai_CayVai c
+        LEFT JOIN dbo.Lib_NguyenPhuLieu npl ON npl.VTId = c.VTId
+        WHERE c.CTId IN (${paramNames.join(',')})
+      `);
+
+      const extraMap = new Map<number, { BuLoi: number | null; DVT: string }>();
+      for (const ex of extraRes.recordset || []) {
+        extraMap.set(Number(ex.CTId), {
+          BuLoi:
+            ex.BuLoi === null || ex.BuLoi === undefined
+              ? null
+              : Number(ex.BuLoi),
+          DVT: String(ex.DVT || '').trim(),
+        });
+      }
+
+      for (const row of rows) {
+        const extra = extraMap.get(Number(row.CTId));
+        if (extra) {
+          row.BuLoi = extra.BuLoi;
+          row.DVT = extra.DVT || null;
+        }
+      }
+    } catch {
+      // Giữ tương thích nếu môi trường chưa có cột BuLoi
+    }
+
+    return rows;
   }
 
   async loadDanhSachLoi(
@@ -170,6 +266,7 @@ export class FabricInspectionRepository implements IFabricInspectionRepository {
     SoLuongThucTe: number,
     NguoiXongCay: string,
     TrongLuongVai: string,
+    BuLoi?: number | null,
   ): Promise<void> {
     const pool = await this.databaseService.getPool();
     await pool
@@ -184,6 +281,79 @@ export class FabricInspectionRepository implements IFabricInspectionRepository {
       .input('NguoiXongCay', sql.NVarChar(200), NguoiXongCay)
       .input('TrongLuongVai', sql.NVarChar(200), TrongLuongVai)
       .execute('QM_PhieuKiemVai_CayVai_XongCay_Android');
+
+    if (BuLoi !== undefined) {
+      const numericBuLoi =
+        BuLoi === null || String(BuLoi).trim() === ''
+          ? null
+          : Number(BuLoi);
+      await pool
+        .request()
+        .input('CTId', sql.BigInt, CTId)
+        .input(
+          'BuLoi',
+          sql.Float,
+          numericBuLoi !== null && Number.isFinite(numericBuLoi)
+            ? numericBuLoi
+            : null,
+        )
+        .query(`
+          UPDATE dbo.QM_PhieuKiemVai_CayVai
+          SET BuLoi = @BuLoi
+          WHERE CTId = @CTId
+        `);
+    }
+  }
+
+  private async findExistingRollInspection(
+    pool: sql.ConnectionPool,
+    maCay: string,
+  ): Promise<{ PKVId: number; SoPhieuKiem: string } | null> {
+    const code = String(maCay ?? '').trim();
+    if (!code) return null;
+
+    const existingRes = await pool
+      .request()
+      .input('MaCay', sql.NVarChar(200), code)
+      .query(`
+        SELECT TOP 1
+          cv.PKVId,
+          ISNULL(pkv.SoPhieuKiem, N'') AS SoPhieuKiem
+        FROM dbo.QM_PhieuKiemVai_CayVai cv
+        INNER JOIN dbo.QM_PhieuKiemVai pkv ON pkv.PKVId = cv.PKVId
+        WHERE LTRIM(RTRIM(ISNULL(cv.MaCayVai, N''))) = @MaCay
+        ORDER BY cv.CTId DESC
+      `);
+
+    const row = existingRes.recordset?.[0];
+    if (!row || row.PKVId == null) return null;
+    return {
+      PKVId: Number(row.PKVId),
+      SoPhieuKiem: String(row.SoPhieuKiem || '').trim(),
+    };
+  }
+
+  private async resolveFabricRollCode(
+    pool: sql.ConnectionPool,
+    scannedCode: string,
+  ): Promise<string> {
+    const code = String(scannedCode ?? '').trim();
+    if (!code) return '';
+
+    // Hỗ trợ trường hợp quét tem QR trắng đã map vào cây vải
+    const mapRes = await pool
+      .request()
+      .input('Code', sql.NVarChar(200), code)
+      .query(`
+        SELECT TOP 1 LTRIM(RTRIM(ISNULL(MaCay, N''))) AS MaCay
+        FROM dbo.WH_ChiTietPhieuGiamDinh_Cay
+        WHERE LTRIM(RTRIM(ISNULL(QrTrangMapping, N''))) = @Code
+          AND LTRIM(RTRIM(ISNULL(MaCay, N''))) <> N''
+        ORDER BY CayId DESC
+      `);
+
+    const mappedMaCay = String(mapRes.recordset?.[0]?.MaCay || '').trim();
+    return mappedMaCay || code;
   }
 
   async taoPhieuKiemVaiAuto(
@@ -191,12 +361,39 @@ export class FabricInspectionRepository implements IFabricInspectionRepository {
     MaCay: string,
   ): Promise<QM_PhieuKiemVai_TaoPhieuKiem_Auto_Mobile> {
     const pool = await this.databaseService.getPool();
+    const resolvedMaCay = await this.resolveFabricRollCode(pool, MaCay);
+
+    // Ưu tiên kiểm tra xem cây vải đã có trong phiếu kiểm nào chưa để vào thẳng phiếu luôn
+    const existing = await this.findExistingRollInspection(pool, resolvedMaCay);
+    if (existing) {
+      return {
+        ThongBao: `Cây vải ${resolvedMaCay} đã có trong phiếu kiểm ${existing.SoPhieuKiem || existing.PKVId}`,
+        PKVID: existing.PKVId,
+        SoPhieuKiem: existing.SoPhieuKiem || null,
+        ExistingPKVId: existing.PKVId,
+        ExistingSoPhieuKiem: existing.SoPhieuKiem || null,
+        MaCayVai: resolvedMaCay,
+      };
+    }
+
     const result = await pool
       .request()
       .input('TKId', sql.BigInt, TKId)
-      .input('MaCay', sql.NVarChar(200), MaCay)
+      .input('MaCay', sql.NVarChar(200), resolvedMaCay)
       .execute('QM_PhieuKiemVai_TaoPhieuKiem_Auto_Mobile');
-    return result.recordset[0];
+
+    const row = result.recordset?.[0];
+    if (row && row.PKVID != null && !row.SoPhieuKiem) {
+      const info = await this.findExistingRollInspection(pool, resolvedMaCay);
+      return {
+        ...row,
+        ExistingPKVId: Number(row.PKVID),
+        ExistingSoPhieuKiem: info?.SoPhieuKiem || null,
+        MaCayVai: resolvedMaCay,
+      };
+    }
+
+    return row ? { ...row, MaCayVai: resolvedMaCay } : row;
   }
 
   async themCayVaoPhieu(
@@ -205,13 +402,27 @@ export class FabricInspectionRepository implements IFabricInspectionRepository {
     PKVId: number,
   ): Promise<QM_PhieuKiemVai_ThemCayVaoPhieu> {
     const pool = await this.databaseService.getPool();
+    const resolvedMaCay = await this.resolveFabricRollCode(pool, MaCay);
+
+    const existing = await this.findExistingRollInspection(pool, resolvedMaCay);
+    if (existing) {
+      return {
+        ThanhCong: 0,
+        ThongBao: `Cây vải ${resolvedMaCay} đã có trong phiếu kiểm ${existing.SoPhieuKiem || existing.PKVId}`,
+        ExistingPKVId: existing.PKVId,
+        ExistingSoPhieuKiem: existing.SoPhieuKiem || null,
+        MaCayVai: resolvedMaCay,
+      };
+    }
+
     const result = await pool
       .request()
       .input('TKId', sql.BigInt, TKId)
-      .input('MaCay', sql.NVarChar(200), MaCay)
+      .input('MaCay', sql.NVarChar(200), resolvedMaCay)
       .input('PKVId', sql.BigInt, PKVId)
       .execute('QM_PhieuKiemVai_ThemCayVaoPhieu');
-    return result.recordset[0];
+    const row = result.recordset?.[0];
+    return row ? { ...row, MaCayVai: resolvedMaCay } : row;
   }
 
   async xoaPhieu(PKVId: number): Promise<QM_PhieuKiemVai_XoaPhieu> {

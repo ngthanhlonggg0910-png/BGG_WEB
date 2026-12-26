@@ -1,4 +1,6 @@
 import type {
+  AccessoryInspectionManageListRequestDTO,
+  AccessoryInspectionReportDataRequestDTO,
   CreateAccessoryDefectCatalogRequestDTO,
   UpdateAccessoryDefectCatalogRequestDTO,
   wh_chitietphieugiamdinh_capnhat_tilekiem_RequestDTO,
@@ -9,6 +11,8 @@ import type {
 import type {
   AccessoryDefectCatalogDeleteResponseDTO,
   AccessoryDefectCatalogMutationResponseDTO,
+  AccessoryInspectionManageListResponseDTO,
+  AccessoryInspectionReportDataResponseDTO,
   WH_ChiTietPhieuGiamDinh_KiemPhuLieu_Delete_ResponseDTO,
   WH_ChiTietPhieuGiamDinh_KiemPhuLieu_ResponseDTO,
   wh_chitietphieugiamdinh_capnhat_tilekiem_ResponseDTO,
@@ -62,4 +66,12 @@ export interface IMaterialInspectionService {
   khaiBaoLoiPhuLieu(
     dto: wh_UpdateOrInsertKiemPhuLieu_KhaiBaoLoiPL_Mobile_RequestDTO,
   ): Promise<wh_UpdateOrInsertKiemPhuLieu_KhaiBaoLoiPL_Mobile_ResponseDTO>;
+
+  getAccessoryManageList(
+    dto: AccessoryInspectionManageListRequestDTO,
+  ): Promise<AccessoryInspectionManageListResponseDTO>;
+
+  getAccessoryReportData(
+    dto: AccessoryInspectionReportDataRequestDTO,
+  ): Promise<AccessoryInspectionReportDataResponseDTO>;
 }

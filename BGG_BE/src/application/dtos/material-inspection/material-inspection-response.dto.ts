@@ -64,3 +64,98 @@ export class AccessoryDefectCatalogDeleteResponseDTO {
   message: string;
   deactivated?: boolean;
 }
+
+export interface AccessoryInspectionManageItem {
+  PGDId: number;
+  MaPhieu: string;
+  TrangThai: string;
+  NgayGiamDinh: Date | null;
+  NgayXacNhan: Date | null;
+  MaHang: string;
+  DanhSachPO: string;
+  TenKhachHang: string;
+  TenNganKH: string;
+  TenNguoiTao: string;
+  TenNguoiGiamDinh: string;
+  TenNguoiXacNhan: string;
+  SoKien: number;
+  SoVatTu: number;
+  SoVatTuPass: number;
+  SoVatTuChoXuLy: number;
+  SoVatTuChuaKiem: number;
+  SoDongLoi: number;
+  TongSoLuongLoi: number;
+  TongSLKiem: number;
+}
+
+export class AccessoryInspectionManageListResponseDTO {
+  success: boolean;
+  message: string;
+  data: AccessoryInspectionManageItem[];
+  meta?: {
+    tuNgay: string;
+    denNgay: string;
+  };
+}
+
+export interface AccessoryReportDefectItem {
+  maLoi: string;
+  tenLoi: string;
+  soLuongLoi: number;
+}
+
+export interface AccessoryReportRowItem {
+  stt: number;
+  ctpgdId: number;
+  pgdId: number;
+  maPhieu: string;
+  maHang: string;
+  tenVatTu: string;
+  item: string;
+  dienGiai: string;
+  dvt: string;
+  soCT: string;
+  mau: string;
+  coQuyCach: string;
+  listQty: number;
+  actualQty: number;
+  checkingQty: number;
+  defectQty: number;
+  defectPercent: number;
+  result: '' | 'PASS' | 'FAIL';
+  loaiTiLe: string;
+  tiLe: number | null;
+  defectNote: string;
+  defects: AccessoryReportDefectItem[];
+}
+
+export interface AccessoryInspectionReportPayload {
+  pgdIds: number[];
+  soPhieuGD: string;
+  khachHang: string;
+  maHang: string;
+  billNo: string;
+  nhaCungCap: string;
+  ngayVeKho: string | null;
+  soKien: number;
+  danhSachPO: string;
+  tieuChuanAQL: string;
+  nguoiLap: string;
+  ngayLap: string | null;
+  rows: AccessoryReportRowItem[];
+  summary: {
+    totalRows: number;
+    totalListQty: number;
+    totalCheckingQty: number;
+    totalDefectQty: number;
+    passCount: number;
+    failCount: number;
+    uninspectedCount: number;
+  };
+}
+
+export class AccessoryInspectionReportDataResponseDTO {
+  success: boolean;
+  message: string;
+  data: AccessoryInspectionReportPayload | null;
+}

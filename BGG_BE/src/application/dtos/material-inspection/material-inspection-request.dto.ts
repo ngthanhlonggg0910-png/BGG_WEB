@@ -45,3 +45,16 @@ export class UpdateAccessoryDefectCatalogRequestDTO extends CreateAccessoryDefec
 export class DeleteAccessoryDefectCatalogRequestDTO {
   Id: number;
 }
+
+export class AccessoryInspectionManageListRequestDTO {
+  tuNgay?: string;
+  denNgay?: string;
+  maPhieu?: string;
+  maHang?: string;
+  khachHang?: string;
+  inspectionStatus?: 'ALL' | 'HAS_DEFECT' | 'PASS' | 'WAITING' | 'UNINSPECTED';
+}
+
+export class AccessoryInspectionReportDataRequestDTO {
+  pgdIds: number[];
+}

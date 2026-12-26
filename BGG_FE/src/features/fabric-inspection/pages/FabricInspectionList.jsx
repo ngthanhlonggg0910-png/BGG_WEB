@@ -7,6 +7,7 @@ import {
   FileText,
   Plus,
   RefreshCw,
+  ScanBarcode,
   Search,
   X,
 } from "lucide-react";
@@ -40,6 +41,12 @@ export default function FabricInspectionList() {
     setReportPkvIds(clean);
     setReportModalOpen(true);
   }, []);
+
+  const handleQuickScanRoll = useCallback(() => {
+    navigate("/picking-order-scan?scanType=fabric-inspection", {
+      state: { scanType: "fabric-inspection" },
+    });
+  }, [navigate]);
 
   const fetchData = async () => {
     try {
@@ -157,32 +164,40 @@ export default function FabricInspectionList() {
               onOpenReport={handleOpenReportModal}
             />
           ) : (
-          <section aria-label="Danh sách phiếu kiểm vải" className="space-y-5">
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex">
+          <section aria-label="Danh sách phiếu kiểm vải" className="space-y-4">
+            <div className="flex flex-col gap-2.5 sm:flex-row">
+              <div className="grid shrink-0 grid-cols-3 gap-2 sm:flex">
+                <button
+                  type="button"
+                  onClick={handleQuickScanRoll}
+                  disabled={loading}
+                  className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-[14px] font-extrabold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-14 sm:px-4 sm:text-[15px]"
+                >
+                  <ScanBarcode size={19} strokeWidth={2.4} />
+                  <span>Quét cây</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => {
-                    // setReloadKey((value) => value + 1);
                     setOpen(true);
                   }}
                   disabled={loading}
-                  className="inline-flex min-h-14 items-center justify-center gap-2 rounded-xl bg-egmf-primary px-4 text-[15px] font-bold text-white shadow-egmf-primary-compact transition-all hover:-translate-y-0.5 hover:bg-egmf-primary-strong hover:shadow-egmf-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-egmf-primary/25 active:translate-y-0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:px-5"
+                  className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-xl bg-egmf-primary px-3 text-[14px] font-bold text-white shadow-egmf-primary-compact transition-all hover:bg-egmf-primary-strong active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-14 sm:px-5 sm:text-[15px]"
                 >
-                  <Plus size={20} strokeWidth={2.5} />
-                  Tạo mới
+                  <Plus size={19} strokeWidth={2.5} />
+                  <span>Tạo mới</span>
                 </button>
                 <button
                   type="button"
                   onClick={fetchData}
                   disabled={loading}
-                  className="inline-flex min-h-14 items-center justify-center gap-2 rounded-xl border border-egmf-primary-border bg-white px-4 text-[15px] font-bold text-egmf-primary transition-colors hover:border-egmf-primary hover:bg-egmf-primary-hover-soft focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-egmf-primary/15 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:px-5"
+                  className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-xl border border-egmf-primary-border bg-white px-3 text-[14px] font-bold text-egmf-primary transition-colors hover:border-egmf-primary hover:bg-egmf-primary-hover-soft active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-14 sm:px-5 sm:text-[15px]"
                 >
                   <RefreshCw
-                    size={19}
+                    size={18}
                     className={loading ? "animate-spin" : ""}
                   />
-                  Làm mới
+                  <span>Làm mới</span>
                 </button>
               </div>
 
@@ -244,8 +259,28 @@ export default function FabricInspectionList() {
             ) : fabricInspections.length === 0 ? (
               <StatusPanel
                 icon={FilePlus2}
-                title="Chưa có phiếu kiểm vải"
-                description="Các phiếu kiểm vải sẽ xuất hiện tại đây khi được tạo và phân công."
+                title="Bạn chưa có phiếu kiểm vải đang mở"
+                description="Quét tem cây vải để tự động mở / tạo phiếu, hoặc chuyển sang tab Quản lý phiếu để xem toàn bộ phiếu."
+                action={
+                  <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleQuickScanRoll}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-extrabold text-white shadow-sm hover:bg-emerald-700"
+                    >
+                      <ScanBarcode size={18} />
+                      <span>Quét cây vải ngay</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("manage")}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-egmf-primary-border bg-white px-4 text-sm font-bold text-egmf-primary hover:bg-egmf-primary-tint"
+                    >
+                      <FileText size={17} />
+                      <span>Xem tất cả phiếu</span>
+                    </button>
+                  </div>
+                }
               />
             ) : filteredInspections.length === 0 ? (
               <StatusPanel

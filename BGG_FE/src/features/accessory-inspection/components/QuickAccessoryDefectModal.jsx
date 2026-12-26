@@ -29,6 +29,7 @@ import {
   showWarningToast,
 } from "../../../shared/components/ui/CustomToast";
 import { formatDateTime } from "../../../shared/utils/formatDateTime";
+import { getVietnameseDefectName } from "../../fabric-inspection/utils/fabricDefectLabel";
 
 const STEP_OPTIONS = [
   {
@@ -283,7 +284,11 @@ export default function QuickAccessoryDefectModal({
         return false;
       }
       if (!query) return true;
-      return [defect.MaLoi, defect.TenLoi, defect.TenLoiEN]
+      return [
+        defect.MaLoi,
+        getVietnameseDefectName(defect.TenLoi, defect.MaLoi),
+        defect.TenLoi,
+      ]
         .filter(Boolean)
         .some((val) => normalizeText(val).includes(query));
     });
@@ -568,39 +573,39 @@ export default function QuickAccessoryDefectModal({
   const unitLabel = item?.DVT ? ` ${item.DVT}` : "";
 
   const renderQueuePanel = () => (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
       <div className="grid shrink-0 grid-cols-2 gap-1 rounded-xl border border-egmf-border-subtle bg-slate-100 p-1">
         <button
           type="button"
           onClick={() => setRightTab("pending")}
-          className={`flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-extrabold transition sm:text-sm ${
+          className={`flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-extrabold transition sm:text-sm ${
             rightTab === "pending"
               ? "bg-egmf-primary text-white shadow-xs"
               : "text-slate-600 hover:text-slate-900"
           }`}
         >
-          <CheckCheck size={15} />
-          <span>Chờ lưu ({pendingEntries.length})</span>
+          <CheckCheck size={15} className="shrink-0" />
+          <span className="truncate">Chờ lưu ({pendingEntries.length})</span>
         </button>
         <button
           type="button"
           onClick={() => setRightTab("saved")}
-          className={`flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-extrabold transition sm:text-sm ${
+          className={`flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-extrabold transition sm:text-sm ${
             rightTab === "saved"
               ? "bg-slate-800 text-white shadow-xs"
               : "text-slate-600 hover:text-slate-900"
           }`}
         >
-          <History size={15} />
-          <span>Đã lưu ({declaredDefects.length})</span>
+          <History size={15} className="shrink-0" />
+          <span className="truncate">Đã lưu ({declaredDefects.length})</span>
         </button>
       </div>
 
       {rightTab === "pending" ? (
-        <div className="mt-2.5 flex min-h-0 flex-1 flex-col">
+        <div className="mt-2 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           {pendingEntries.length > 0 && (
-            <div className="mb-2 flex items-center justify-between px-0.5 text-xs">
-              <span className="font-bold text-slate-600">
+            <div className="mb-1.5 flex shrink-0 items-center justify-between px-0.5 text-xs">
+              <span className="min-w-0 truncate font-bold text-slate-600">
                 {pendingEntries.length} mã lỗi · Tổng SL:{" "}
                 <strong className="text-egmf-primary">
                   {formatQty(totalPendingQty)}
@@ -611,7 +616,7 @@ export default function QuickAccessoryDefectModal({
                 type="button"
                 disabled={isSubmitting}
                 onClick={handleClearPending}
-                className="font-bold text-rose-600 hover:underline disabled:opacity-50"
+                className="shrink-0 font-bold text-rose-600 hover:underline disabled:opacity-50"
               >
                 Xóa tất cả
               </button>
@@ -619,11 +624,11 @@ export default function QuickAccessoryDefectModal({
           )}
 
           {pendingEntries.length === 0 ? (
-            <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-8 text-center">
-              <span className="grid size-12 place-items-center rounded-2xl bg-egmf-primary-soft text-egmf-primary">
-                <AlertCircle size={24} />
+            <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-6 text-center">
+              <span className="grid size-11 place-items-center rounded-2xl bg-egmf-primary-soft text-egmf-primary">
+                <AlertCircle size={22} />
               </span>
-              <p className="m-0 mt-3 text-sm font-extrabold text-slate-700">
+              <p className="m-0 mt-2.5 text-sm font-extrabold text-slate-700">
                 Chưa chọn lỗi nào
               </p>
               <p className="m-0 mt-1 text-xs leading-5 text-slate-500">
@@ -632,15 +637,19 @@ export default function QuickAccessoryDefectModal({
               </p>
             </div>
           ) : (
-            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-0.5">
+            <div className="min-h-0 min-w-0 flex-1 space-y-2 overflow-y-auto overflow-x-hidden pr-0.5">
               {pendingEntries.map((entry) => {
                 const sev = getSeverityMeta(entry);
+                const viName = getVietnameseDefectName(
+                  entry.TenLoi,
+                  entry.MaLoi,
+                );
                 return (
                   <div
                     key={entry.MaLoi}
-                    className="rounded-xl border border-slate-200 bg-white p-2.5 shadow-2xs"
+                    className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-2.5 shadow-2xs"
                   >
-                    <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-extrabold text-slate-700">
@@ -654,8 +663,8 @@ export default function QuickAccessoryDefectModal({
                             </span>
                           )}
                         </div>
-                        <p className="m-0 mt-1 break-words text-[13px] font-bold leading-snug text-slate-900">
-                          {entry.TenLoi}
+                        <p className="m-0 mt-1 break-words [overflow-wrap:anywhere] text-[13px] font-bold leading-snug text-slate-900">
+                          {viName}
                         </p>
                       </div>
 
@@ -663,16 +672,16 @@ export default function QuickAccessoryDefectModal({
                         type="button"
                         disabled={isSubmitting}
                         onClick={() => handleRemoveEntry(entry.MaLoi)}
-                        aria-label={`Xóa lỗi ${entry.TenLoi}`}
+                        aria-label={`Xóa lỗi ${viName}`}
                         className="grid size-8 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"
                       >
                         <Trash2 size={15} />
                       </button>
                     </div>
 
-                    <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
                       <span className="text-[11px] font-bold text-slate-500">
-                        Số lượng lỗi{unitLabel ? ` (${item.DVT})` : ""}:
+                        SL lỗi{unitLabel ? ` (${item.DVT})` : ""}:
                       </span>
 
                       <div className="flex items-center gap-1">
@@ -681,36 +690,36 @@ export default function QuickAccessoryDefectModal({
                           disabled={isSubmitting}
                           onClick={() => handleAdjustEntryQty(entry.MaLoi, -1)}
                           aria-label="Giảm 1"
-                          className="grid size-9 touch-manipulation place-items-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 active:scale-95 disabled:opacity-40"
+                          className="grid size-8 touch-manipulation place-items-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 active:scale-95 disabled:opacity-40"
                         >
-                          <Minus size={16} strokeWidth={2.6} />
+                          <Minus size={15} strokeWidth={2.6} />
                         </button>
                         <input
                           type="text"
                           inputMode="decimal"
-                          aria-label={`Số lượng lỗi ${entry.TenLoi}`}
+                          aria-label={`Số lượng lỗi ${viName}`}
                           value={entry.rawInput ?? String(entry.SoLuongLoi)}
                           disabled={isSubmitting}
                           onChange={(e) =>
                             handleSetEntryQty(entry.MaLoi, e.target.value)
                           }
                           onBlur={() => handleBlurEntryQty(entry.MaLoi)}
-                          className="h-9 w-16 rounded-lg border border-slate-200 bg-white px-1.5 text-center text-sm font-black tabular-nums text-slate-900 outline-none focus:border-egmf-primary"
+                          className="h-8 w-14 rounded-lg border border-slate-200 bg-white px-1 text-center text-sm font-black tabular-nums text-slate-900 outline-none focus:border-egmf-primary"
                         />
                         <button
                           type="button"
                           disabled={isSubmitting}
                           onClick={() => handleAdjustEntryQty(entry.MaLoi, 1)}
                           aria-label="Tăng 1"
-                          className="grid size-9 touch-manipulation place-items-center rounded-lg border border-egmf-primary bg-egmf-primary text-white transition hover:bg-egmf-primary-strong active:scale-95 disabled:opacity-40"
+                          className="grid size-8 touch-manipulation place-items-center rounded-lg border border-egmf-primary bg-egmf-primary text-white transition hover:bg-egmf-primary-strong active:scale-95 disabled:opacity-40"
                         >
-                          <Plus size={16} strokeWidth={2.6} />
+                          <Plus size={15} strokeWidth={2.6} />
                         </button>
                         <button
                           type="button"
                           disabled={isSubmitting}
                           onClick={() => handleAdjustEntryQty(entry.MaLoi, 5)}
-                          className="h-9 touch-manipulation rounded-lg border border-blue-200 bg-blue-50 px-2 text-xs font-extrabold text-blue-700 transition hover:bg-blue-100 active:scale-95 disabled:opacity-40"
+                          className="h-8 touch-manipulation rounded-lg border border-blue-200 bg-blue-50 px-2 text-xs font-extrabold text-blue-700 transition hover:bg-blue-100 active:scale-95 disabled:opacity-40"
                         >
                           +5
                         </button>
@@ -723,7 +732,7 @@ export default function QuickAccessoryDefectModal({
           )}
         </div>
       ) : (
-        <div className="mt-2.5 min-h-0 flex-1 overflow-y-auto">
+        <div className="mt-2 min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
           {declaredDefects.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-8 text-center text-xs font-semibold text-slate-500">
               Vật tư này chưa có lỗi nào được lưu trước đó.
@@ -735,7 +744,7 @@ export default function QuickAccessoryDefectModal({
                 return (
                   <div
                     key={defect.Id ?? `${defect.MaLoi}-${idx}`}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs"
+                    className="flex min-w-0 items-center justify-between gap-2 overflow-hidden rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -750,8 +759,8 @@ export default function QuickAccessoryDefectModal({
                           </span>
                         )}
                       </div>
-                      <p className="m-0 mt-0.5 truncate font-bold text-slate-800">
-                        {defect.TenLoi || "—"}
+                      <p className="m-0 mt-0.5 break-words [overflow-wrap:anywhere] font-bold text-slate-800">
+                        {getVietnameseDefectName(defect.TenLoi, "—")}
                       </p>
                       {defect.ThoiGian && (
                         <p className="m-0 mt-0.5 text-[11px] text-slate-400">
@@ -796,43 +805,55 @@ export default function QuickAccessoryDefectModal({
         maskClosable={!isSubmitting}
         width="min(1040px, calc(100vw - 12px))"
         styles={{
+          wrapper: {
+            overflow: "hidden",
+            padding: 0,
+          },
           content: {
             overflow: "hidden",
             padding: 0,
-            borderRadius: 20,
+            borderRadius: 16,
+            maxHeight: "calc(100dvh - 12px)",
+            display: "flex",
+            flexDirection: "column",
           },
           body: {
             padding: 0,
+            flex: 1,
+            minHeight: 0,
+            display: "flex",
+            flexDirection: "column",
+            overflow: "hidden",
           },
         }}
       >
-        <div className="flex h-[min(92dvh,860px)] flex-col bg-slate-50">
-          {/* 1. STICKY HEADER */}
-          <header className="shrink-0 border-b border-slate-200 bg-white px-3.5 py-3 sm:px-5">
-            <div className="flex items-start justify-between gap-2.5">
+        <div className="flex h-[calc(100dvh-12px)] max-h-[820px] w-full max-w-full flex-col overflow-hidden bg-slate-50">
+          {/* 1. STICKY HEADER GỌN NHẸ */}
+          <header className="shrink-0 border-b border-slate-200 bg-white px-3 py-2.5 sm:px-5">
+            <div className="flex min-w-0 items-center justify-between gap-2">
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-md bg-egmf-primary px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-white">
-                    Ghi nhận lỗi nhanh
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                  <span className="shrink-0 rounded-md bg-egmf-primary px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white">
+                    Ghi nhận lỗi
                   </span>
                   {item?.Item && (
-                    <span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-xs font-extrabold text-slate-800">
+                    <span className="max-w-[140px] truncate rounded-md border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-extrabold text-slate-800">
                       {item.Item}
                     </span>
                   )}
                   {item?.Size && (
-                    <span className="rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-700">
-                      Size: {item.Size}
+                    <span className="shrink-0 rounded-md border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[11px] font-bold text-blue-700">
+                      {item.Size}
                     </span>
                   )}
                 </div>
-                <h2 className="m-0 mt-1 truncate text-sm font-black text-slate-900 sm:text-base">
+                <h2 className="m-0 mt-0.5 truncate text-sm font-black text-slate-900 sm:text-base">
                   {materialTitle}
                 </h2>
               </div>
 
-              <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-                <div className="hidden items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 sm:flex">
+              <div className="flex shrink-0 items-center gap-1.5">
+                <div className="hidden items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 sm:flex">
                   <div className="text-right">
                     <span className="block text-[10px] font-bold uppercase text-slate-400">
                       Tổng SL lỗi
@@ -855,10 +876,10 @@ export default function QuickAccessoryDefectModal({
                   disabled={isSubmitting}
                   onClick={() => setIsCatalogModalOpen(true)}
                   title="Quản lý danh mục mã lỗi phụ liệu"
-                  className="inline-flex h-10 touch-manipulation items-center gap-1 rounded-xl border border-egmf-primary-border bg-white px-2.5 text-xs font-extrabold text-egmf-primary transition hover:bg-egmf-primary-tint active:scale-95 disabled:opacity-40"
+                  className="inline-flex h-9 touch-manipulation items-center gap-1 rounded-xl border border-egmf-primary-border bg-white px-2 text-xs font-extrabold text-egmf-primary transition hover:bg-egmf-primary-tint active:scale-95 disabled:opacity-40"
                 >
                   <Settings2 size={15} />
-                  <span className="hidden sm:inline">Danh mục lỗi</span>
+                  <span className="hidden sm:inline">Danh mục</span>
                 </button>
 
                 {undoStack.length > 0 && (
@@ -867,9 +888,9 @@ export default function QuickAccessoryDefectModal({
                     disabled={isSubmitting}
                     onClick={handleUndo}
                     title="Hoàn tác lần chạm vừa rồi"
-                    className="inline-flex h-10 touch-manipulation items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-2.5 text-xs font-extrabold text-amber-800 transition hover:bg-amber-100 active:scale-95 disabled:opacity-40"
+                    className="inline-flex h-9 touch-manipulation items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-2 text-xs font-extrabold text-amber-800 transition hover:bg-amber-100 active:scale-95 disabled:opacity-40"
                   >
-                    <RotateCcw size={15} />
+                    <RotateCcw size={14} />
                     <span className="hidden sm:inline">Hoàn tác</span>
                   </button>
                 )}
@@ -879,71 +900,66 @@ export default function QuickAccessoryDefectModal({
                   disabled={isSubmitting}
                   onClick={handleRequestClose}
                   aria-label="Đóng bảng ghi nhận lỗi"
-                  className="grid size-10 touch-manipulation place-items-center rounded-xl bg-slate-100 text-slate-600 transition hover:bg-slate-200 active:scale-95 disabled:opacity-40"
+                  className="grid size-9 touch-manipulation place-items-center rounded-xl bg-slate-100 text-slate-600 transition hover:bg-slate-200 active:scale-95 disabled:opacity-40"
                 >
-                  <X size={20} strokeWidth={2.5} />
+                  <X size={19} strokeWidth={2.5} />
                 </button>
               </div>
             </div>
 
             {/* Thanh chọn bước cộng nhanh +1 / +5 / +10 / +50 */}
-            <div className="mt-2.5">
-              <div className="mb-1.5 flex items-center justify-between text-[11px] font-bold text-slate-500">
-                <span>
-                  1. Chọn mức cộng nhanh rồi chạm vào thẻ lỗi bên dưới
-                </span>
-                <span className="font-extrabold tabular-nums text-slate-700 sm:hidden">
-                  SL lỗi: {formatQty(existingSavedQty)}
-                  {totalPendingQty > 0 && (
-                    <span className="text-rose-600">
-                      {" "}
-                      +{formatQty(totalPendingQty)}
+            <div className="mt-2 grid grid-cols-4 gap-1.5 sm:gap-2">
+              {STEP_OPTIONS.map((opt) => {
+                const active = activeStep === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={() => setActiveStep(opt.value)}
+                    aria-pressed={active}
+                    className={`flex min-h-[40px] touch-manipulation flex-col items-center justify-center rounded-xl border-2 px-1 py-1 transition active:scale-[0.97] ${
+                      active ? opt.activeClass : opt.idleClass
+                    }`}
+                  >
+                    <span className="text-[15px] font-black leading-none sm:text-base">
+                      {opt.shortLabel}
                     </span>
-                  )}
-                </span>
-              </div>
-              <div className="grid grid-cols-4 gap-2">
-                {STEP_OPTIONS.map((opt) => {
-                  const active = activeStep === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      disabled={isSubmitting}
-                      onClick={() => setActiveStep(opt.value)}
-                      aria-pressed={active}
-                      className={`flex min-h-[44px] touch-manipulation flex-col items-center justify-center rounded-xl border-2 px-1 py-1 transition active:scale-[0.97] ${
-                        active ? opt.activeClass : opt.idleClass
+                    <span
+                      className={`mt-0.5 text-[10px] font-bold leading-none ${
+                        active ? "text-white/90" : "opacity-75"
                       }`}
                     >
-                      <span className="text-base font-black leading-none sm:text-lg">
-                        {opt.shortLabel}
-                      </span>
-                      <span
-                        className={`mt-0.5 text-[10px] font-bold leading-none ${
-                          active ? "text-white/90" : "opacity-75"
-                        }`}
-                      >
-                        {opt.hint}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+                      {opt.hint}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </header>
 
-          {/* 2. BODY: TRÁI = LƯỚI CHỌN LỖI 1 CHẠM | PHẢI (TABLET) = HÀNG ĐỢI LỖI */}
-          <div className="grid min-h-0 flex-1 md:grid-cols-[minmax(0,1.45fr)_minmax(310px,1fr)]">
-            <div className="flex min-h-0 flex-col border-slate-200 p-3 sm:p-4 md:border-r">
-              {/* Tìm nhanh + lọc mức độ */}
+          {/* 2. BODY: CUỘN ĐỘC LẬP — KHÔNG ĐẨY FOOTER RA KHỎI MÀN HÌNH */}
+          <div className="grid min-h-0 min-w-0 flex-1 overflow-hidden md:grid-cols-[minmax(0,1.4fr)_minmax(290px,1fr)]">
+            {/* Mobile Queue Panel (thay thế lưới lỗi khi mở Xem / Sửa SL) */}
+            {mobileQueueOpen && (
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white p-3 md:hidden">
+                {renderQueuePanel()}
+              </div>
+            )}
+
+            <div
+              className={`${
+                mobileQueueOpen ? "hidden md:flex" : "flex"
+              } min-h-0 min-w-0 flex-col overflow-hidden border-slate-200 p-2.5 sm:p-4 md:border-r`}
+            >
+              {/* Tìm nhanh */}
               <div className="flex h-10 shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 shadow-2xs transition focus-within:border-egmf-primary focus-within:ring-4 focus-within:ring-egmf-primary/10">
                 <Search size={16} className="shrink-0 text-egmf-primary" />
                 <input
                   type="search"
                   value={searchKeyword}
                   onChange={(e) => setSearchKeyword(e.target.value)}
-                  placeholder="Tìm nhanh mã lỗi (PL...) hoặc tên lỗi..."
+                  placeholder="Tìm nhanh mã hoặc tên lỗi tiếng Việt..."
                   aria-label="Tìm nhanh lỗi phụ liệu"
                   autoComplete="off"
                   className="h-full min-w-0 flex-1 bg-transparent text-sm font-semibold text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-400 [&::-webkit-search-cancel-button]:hidden"
@@ -953,7 +969,7 @@ export default function QuickAccessoryDefectModal({
                     type="button"
                     onClick={() => setSearchKeyword("")}
                     aria-label="Xóa từ khóa tìm lỗi"
-                    className="grid size-6 place-items-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200"
+                    className="grid size-6 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200"
                   >
                     <X size={14} />
                   </button>
@@ -961,7 +977,7 @@ export default function QuickAccessoryDefectModal({
               </div>
 
               {/* Bộ lọc mức độ lỗi */}
-              <div className="mt-2 flex shrink-0 gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div className="mt-1.5 flex min-w-0 shrink-0 gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {SEVERITY_FILTERS.map((f) => {
                   const active = severityFilter === f.key;
                   return (
@@ -985,31 +1001,33 @@ export default function QuickAccessoryDefectModal({
               {!searchKeyword &&
                 severityFilter === "ALL" &&
                 quickRecentDefects.length > 0 && (
-                  <div className="mt-2.5 shrink-0">
-                    <div className="mb-1 flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wide text-slate-400">
-                      <Sparkles size={12} className="text-amber-500" />
-                      <span>Hay dùng (chạm để +{activeStep})</span>
+                  <div className="mt-2 min-w-0 shrink-0">
+                    <div className="mb-1 flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wide text-slate-400">
+                      <Sparkles size={11} className="text-amber-500" />
+                      <span>Hay dùng</span>
                     </div>
-                    <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    <div className="flex min-w-0 gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                       {quickRecentDefects.map((defect) => {
                         const pending = pendingByCode.get(String(defect.MaLoi));
+                        const viName = getVietnameseDefectName(
+                          defect.TenLoi,
+                          defect.MaLoi,
+                        );
                         return (
                           <button
                             key={`recent-${defect.MaLoi}`}
                             type="button"
                             disabled={isSubmitting}
                             onClick={() => handleTapDefect(defect)}
-                            className={`inline-flex shrink-0 touch-manipulation items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-extrabold transition active:scale-95 ${
+                            className={`inline-flex max-w-[165px] shrink-0 touch-manipulation items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-extrabold transition active:scale-95 ${
                               pending
                                 ? "border-egmf-primary bg-egmf-primary text-white shadow-2xs"
                                 : "border-slate-200 bg-white text-slate-700 hover:border-egmf-primary hover:text-egmf-primary"
                             }`}
                           >
-                            <span className="max-w-[140px] truncate">
-                              {defect.TenLoi}
-                            </span>
+                            <span className="min-w-0 truncate">{viName}</span>
                             {pending && (
-                              <span className="rounded-full bg-white/25 px-1.5 py-0.5 text-[10px] font-black tabular-nums">
+                              <span className="shrink-0 rounded-full bg-white/25 px-1.5 py-0.5 text-[10px] font-black tabular-nums">
                                 {formatQty(pending.SoLuongLoi)}
                               </span>
                             )}
@@ -1020,12 +1038,12 @@ export default function QuickAccessoryDefectModal({
                   </div>
                 )}
 
-              {/* Lưới thẻ lỗi phụ liệu */}
-              <div className="mt-2.5 min-h-0 flex-1 overflow-y-auto pr-0.5">
+              {/* Lưới thẻ lỗi phụ liệu — chống tràn viền tuyệt đối */}
+              <div className="mt-2 min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden pr-0.5">
                 {catalogLoading ? (
-                  <div className="flex flex-col items-center justify-center gap-2 py-14 text-sm font-semibold text-slate-500">
+                  <div className="flex flex-col items-center justify-center gap-2 py-12 text-sm font-semibold text-slate-500">
                     <Loader2
-                      size={26}
+                      size={24}
                       className="animate-spin text-egmf-primary"
                     />
                     <span>Đang tải danh sách lỗi phụ liệu...</span>
@@ -1061,6 +1079,7 @@ export default function QuickAccessoryDefectModal({
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5">
                     {filteredCatalog.map((defect) => {
                       const code = String(defect.MaLoi);
+                      const viName = getVietnameseDefectName(defect.TenLoi, code);
                       const pending = pendingByCode.get(code);
                       const isJustTapped = lastTappedCode === code;
                       const sev = getSeverityMeta(defect);
@@ -1077,7 +1096,7 @@ export default function QuickAccessoryDefectModal({
                               handleTapDefect(defect);
                             }
                           }}
-                          className={`relative flex min-h-[84px] cursor-pointer select-none flex-col justify-between rounded-2xl border-2 p-2.5 text-left transition-all duration-100 touch-manipulation active:scale-[0.96] sm:min-h-[92px] sm:p-3 ${
+                          className={`relative flex min-h-[78px] min-w-0 cursor-pointer select-none flex-col justify-between overflow-hidden rounded-2xl border-2 p-2.5 text-left transition-all duration-100 touch-manipulation active:scale-[0.96] sm:min-h-[86px] sm:p-3 ${
                             isJustTapped
                               ? "scale-[0.97] border-egmf-primary bg-egmf-primary-tint ring-4 ring-egmf-primary/20"
                               : pending
@@ -1085,9 +1104,9 @@ export default function QuickAccessoryDefectModal({
                                 : "border-slate-200 bg-white hover:border-egmf-primary-border hover:bg-slate-50/80"
                           }`}
                         >
-                          <div className="flex items-start justify-between gap-1.5">
+                          <div className="flex min-w-0 items-start justify-between gap-1">
                             <span
-                              className={`rounded-md px-1.5 py-0.5 font-mono text-[11px] font-extrabold leading-tight ${
+                              className={`shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[11px] font-extrabold leading-tight ${
                                 pending
                                   ? "bg-egmf-primary text-white"
                                   : "bg-slate-100 text-slate-600"
@@ -1097,14 +1116,14 @@ export default function QuickAccessoryDefectModal({
                             </span>
 
                             {pending ? (
-                              <div className="flex items-center gap-1">
+                              <div className="flex shrink-0 items-center gap-1">
                                 <button
                                   type="button"
                                   disabled={isSubmitting}
                                   onClick={(e) =>
                                     handleQuickDecrementCode(code, e)
                                   }
-                                  aria-label={`Giảm số lượng lỗi ${defect.TenLoi}`}
+                                  aria-label={`Giảm số lượng lỗi ${viName}`}
                                   className="grid size-6 place-items-center rounded-md border border-blue-200 bg-white text-slate-700 hover:border-rose-300 hover:text-rose-600 active:scale-90"
                                 >
                                   <Minus size={13} strokeWidth={2.8} />
@@ -1114,15 +1133,15 @@ export default function QuickAccessoryDefectModal({
                                 </span>
                               </div>
                             ) : (
-                              <span className="rounded-md border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[10px] font-extrabold text-blue-700 opacity-80">
+                              <span className="shrink-0 rounded-md border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[10px] font-extrabold text-blue-700 opacity-85">
                                 +{activeStep}
                               </span>
                             )}
                           </div>
 
-                          <div className="mt-1.5">
-                            <p className="m-0 line-clamp-2 text-[13px] font-extrabold leading-snug text-slate-900 sm:text-sm">
-                              {defect.TenLoi}
+                          <div className="mt-1.5 min-w-0">
+                            <p className="m-0 break-words [overflow-wrap:anywhere] line-clamp-2 text-[13px] font-extrabold leading-snug text-slate-900 sm:text-sm">
+                              {viName}
                             </p>
                             {sev && (
                               <span
@@ -1141,28 +1160,21 @@ export default function QuickAccessoryDefectModal({
             </div>
 
             {/* Cột phải trên Tablet / Desktop */}
-            <aside className="hidden min-h-0 flex-col bg-white p-3.5 md:flex">
+            <aside className="hidden min-h-0 min-w-0 flex-col overflow-hidden bg-white p-3.5 md:flex">
               {renderQueuePanel()}
             </aside>
           </div>
 
-          {/* 3. MOBILE QUEUE DRAWER */}
-          {mobileQueueOpen && (
-            <div className="border-t border-slate-200 bg-white p-3 md:hidden">
-              <div className="h-[min(42dvh,320px)]">{renderQueuePanel()}</div>
-            </div>
-          )}
-
-          {/* 4. STICKY FOOTER */}
-          <footer className="shrink-0 border-t border-slate-200 bg-white px-3 py-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(15,23,42,0.06)] sm:px-5 sm:py-3">
+          {/* 3. STICKY FOOTER: LUÔN GHIM CHẶT Ở ĐÁY */}
+          <footer className="shrink-0 border-t border-slate-200 bg-white px-3 py-2 pb-[calc(8px+env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(15,23,42,0.06)] sm:px-5 sm:py-2.5">
             <button
               type="button"
               onClick={() => setMobileQueueOpen((prev) => !prev)}
-              className="mb-2 flex w-full touch-manipulation items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-left md:hidden"
+              className="mb-2 flex w-full min-w-0 touch-manipulation items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-left md:hidden"
             >
-              <div className="flex items-center gap-2 text-xs font-extrabold text-slate-800">
+              <div className="flex min-w-0 items-center gap-2 text-xs font-extrabold text-slate-800">
                 <span
-                  className={`inline-flex items-center justify-center rounded-lg px-2 py-0.5 text-xs font-black tabular-nums ${
+                  className={`inline-flex shrink-0 items-center justify-center rounded-lg px-2 py-0.5 text-xs font-black tabular-nums ${
                     pendingEntries.length > 0
                       ? "bg-egmf-primary text-white"
                       : "bg-slate-200 text-slate-600"
@@ -1170,14 +1182,16 @@ export default function QuickAccessoryDefectModal({
                 >
                   {pendingEntries.length} mã lỗi
                 </span>
-                <span>
+                <span className="truncate">
                   {totalPendingQty > 0
-                    ? `Tổng SL lỗi mới: ${formatQty(totalPendingQty)}${unitLabel}`
+                    ? `SL lỗi mới: ${formatQty(totalPendingQty)}${unitLabel}`
                     : `Đã lưu: ${declaredDefects.length} dòng`}
                 </span>
               </div>
-              <span className="inline-flex items-center gap-1 text-xs font-bold text-egmf-primary">
-                <span>{mobileQueueOpen ? "Ẩn chi tiết" : "Xem / Sửa SL"}</span>
+              <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-egmf-primary">
+                <span>
+                  {mobileQueueOpen ? "Chọn thêm lỗi" : "Xem / Sửa SL"}
+                </span>
                 {mobileQueueOpen ? (
                   <ChevronDown size={15} />
                 ) : (
@@ -1202,7 +1216,7 @@ export default function QuickAccessoryDefectModal({
                   type="button"
                   disabled={isSubmitting}
                   onClick={handleRequestClose}
-                  className="inline-flex min-h-[46px] touch-manipulation items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50 active:scale-[0.98] disabled:opacity-50"
+                  className="inline-flex min-h-[46px] min-w-0 touch-manipulation items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50 active:scale-[0.98] disabled:opacity-50"
                 >
                   Đóng
                 </button>
@@ -1211,17 +1225,17 @@ export default function QuickAccessoryDefectModal({
                   type="button"
                   disabled={isSubmitting || totalPendingQty <= 0}
                   onClick={handleConfirmSave}
-                  className="inline-flex min-h-[46px] touch-manipulation items-center justify-center gap-1.5 rounded-xl bg-egmf-primary px-4 text-sm font-extrabold text-white shadow-egmf-primary-compact transition hover:bg-egmf-primary-strong active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-[210px] sm:px-6"
+                  className="inline-flex min-h-[46px] min-w-0 touch-manipulation items-center justify-center gap-1.5 rounded-xl bg-egmf-primary px-4 text-sm font-extrabold text-white shadow-egmf-primary-compact transition hover:bg-egmf-primary-strong active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-[200px] sm:px-6"
                 >
                   {isSubmitting ? (
                     <>
-                      <Loader2 size={17} className="animate-spin" />
-                      <span>Đang lưu...</span>
+                      <Loader2 size={16} className="shrink-0 animate-spin" />
+                      <span className="truncate">Đang lưu...</span>
                     </>
                   ) : (
                     <>
-                      <Check size={18} strokeWidth={2.7} />
-                      <span>
+                      <Check size={17} strokeWidth={2.7} className="shrink-0" />
+                      <span className="truncate">
                         Xác nhận lưu
                         {totalPendingQty > 0
                           ? ` (${formatQty(totalPendingQty)})`

@@ -1,4 +1,6 @@
 import type {
+  AccessoryInspectionManageItem,
+  AccessoryInspectionReportPayload,
   AccessoryInspectionStatusData,
 } from '../../application/dtos/material-inspection/material-inspection-response.dto.js';
 import type {
@@ -70,4 +72,21 @@ export interface IMaterialInspectionRepository {
     SoLuongLoi: number,
     TenNguoiTao: string,
   ): Promise<{ KetQua: number }>;
+
+  getAccessoryManageList(filter: {
+    tuNgay?: string;
+    denNgay?: string;
+    maPhieu?: string;
+    maHang?: string;
+    khachHang?: string;
+    inspectionStatus?: 'ALL' | 'HAS_DEFECT' | 'PASS' | 'WAITING' | 'UNINSPECTED';
+  }): Promise<{
+    items: AccessoryInspectionManageItem[];
+    tuNgay: string;
+    denNgay: string;
+  }>;
+
+  getAccessoryReportData(
+    pgdIds: number[],
+  ): Promise<AccessoryInspectionReportPayload>;
 }

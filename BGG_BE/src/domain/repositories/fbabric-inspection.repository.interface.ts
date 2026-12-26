@@ -74,6 +74,7 @@ export interface IFabricInspectionRepository {
     SoLuongThucTe: number,
     NguoiXongCay: string,
     TrongLuongVai: string,
+    BuLoi?: number | null,
   ): Promise<void>;
 
   taoPhieuKiemVaiAuto(
