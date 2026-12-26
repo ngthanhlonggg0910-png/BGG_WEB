@@ -909,7 +909,7 @@ export function FabricRollCard({
             </p>
           </div>
         )}
-        {selectedAction?.key === "complete" && (
+        {open && selectedAction?.key === "complete" && (
           <CompleteFabricRollForm
             formData={formData}
             setFormData={setFormData}

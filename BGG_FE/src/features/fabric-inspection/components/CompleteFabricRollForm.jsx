@@ -27,6 +27,23 @@ function round2(value) {
   return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
 }
 
+function round3(value) {
+  return Math.round((Number(value) + Number.EPSILON) * 1000) / 1000;
+}
+
+function extractBuLoiAddon(storedBuLoi, soLuongChungTu) {
+  if (storedBuLoi === null || storedBuLoi === undefined || String(storedBuLoi).trim() === "") {
+    return "";
+  }
+  const stored = Number(storedBuLoi);
+  if (!Number.isFinite(stored) || stored < 0) return "";
+  const docQty = Number(soLuongChungTu);
+  if (Number.isFinite(docQty) && docQty > 0 && stored >= docQty) {
+    return String(round3(stored - docQty));
+  }
+  return String(round3(stored));
+}
+
 function formatNum(value) {
   const num = Number(value);
   if (!Number.isFinite(num)) return "";
@@ -168,6 +185,10 @@ export default function CompleteFabricRollForm({
   const [weightParts, setWeightParts] = useState(() =>
     parseWeightParts(formData?.TrongLuongVai),
   );
+  // Phần bù lỗi người dùng nhập (VD: nhập 3 -> cột BuLoi lưu = SL Chứng từ + 3)
+  const [buLoiAddonText, setBuLoiAddonText] = useState(() =>
+    extractBuLoiAddon(formData?.BuLoi, item?.SoLuongChungTu),
+  );
   const weightInputRefs = [useRef(null), useRef(null), useRef(null)];
   // Cho phép người kiểm ghi đè Đạt / Không đạt thủ công giống Desktop (frmXongCay)
   const [manualResult, setManualResult] = useState(null);
@@ -182,6 +203,7 @@ export default function CompleteFabricRollForm({
         : "",
     );
     setWeightParts(parseWeightParts(formData?.TrongLuongVai));
+    setBuLoiAddonText(extractBuLoiAddon(formData?.BuLoi, item?.SoLuongChungTu));
     setManualResult(null);
     lastAutoScoreRef.current = undefined;
     // Chỉ reset khi đổi cây vải (CTId)
@@ -194,6 +216,41 @@ export default function CompleteFabricRollForm({
       [key]: value,
     }));
   };
+
+  const handleBuLoiAddonChange = (raw) => {
+    const cleaned = String(raw ?? "").replace(/,/g, ".");
+    if (cleaned !== "" && !/^\d*\.?\d*$/.test(cleaned)) return;
+    setBuLoiAddonText(cleaned);
+
+    if (cleaned === "") {
+      updateForm("BuLoi", "");
+      return;
+    }
+
+    const addon = Number(cleaned);
+    if (!Number.isFinite(addon) || addon < 0) return;
+
+    const baseDocQty = Number(item?.SoLuongChungTu);
+    const totalBuLoi =
+      Number.isFinite(baseDocQty) && baseDocQty > 0
+        ? round3(baseDocQty + addon)
+        : round3(addon);
+    updateForm("BuLoi", totalBuLoi);
+  };
+
+  const buLoiPreview = useMemo(() => {
+    if (buLoiAddonText === "") return null;
+    const addon = Number(buLoiAddonText);
+    if (!Number.isFinite(addon) || addon < 0) return null;
+    const baseDocQty = Number(item?.SoLuongChungTu);
+    const hasDoc = Number.isFinite(baseDocQty) && baseDocQty > 0;
+    return {
+      addon,
+      baseDocQty: hasDoc ? round3(baseDocQty) : 0,
+      total: hasDoc ? round3(baseDocQty + addon) : round3(addon),
+      hasDoc,
+    };
+  }, [buLoiAddonText, item?.SoLuongChungTu]);
 
   const handleWeightPartChange = (index, rawValue) => {
     const rawStr = String(rawValue ?? "");
@@ -645,7 +702,7 @@ export default function CompleteFabricRollForm({
 
         <div className="grid grid-cols-2 gap-2.5">
           <Field
-            label="Bù lỗi"
+            label="Bù lỗi (+ SL chứng từ)"
             htmlFor="buLoi"
             rightSlot={
               <PlusCircle size={13} className="shrink-0 text-egmf-primary" />
@@ -655,13 +712,22 @@ export default function CompleteFabricRollForm({
               id="buLoi"
               type="text"
               inputMode="decimal"
-              placeholder="VD: 0.5"
+              placeholder="VD: 3"
               className={inputClass}
-              value={formData?.BuLoi ?? ""}
-              onChange={(e) =>
-                updateForm("BuLoi", String(e.target.value).replace(",", "."))
-              }
+              value={buLoiAddonText}
+              onChange={(e) => handleBuLoiAddonChange(e.target.value)}
             />
+            {buLoiPreview && (
+              <p className="m-0 mt-1 text-[11px] font-bold tabular-nums text-egmf-primary">
+                Lưu:{" "}
+                <strong className="font-black">
+                  {formatNum(buLoiPreview.total)}
+                </strong>
+                {buLoiPreview.hasDoc
+                  ? ` (${formatNum(buLoiPreview.baseDocQty)} + ${formatNum(buLoiPreview.addon)})`
+                  : ""}
+              </p>
+            )}
           </Field>
 
           <Field
